@@ -1,6 +1,6 @@
 # Importadores
 
-Coleta das fontes externas, gravação e publicação. Um pacote por fonte em `packages/importadores/<fonte>/`, sobre o contrato de `packages/importadores/nucleo/`; `apps/worker` agenda as rodadas e traz a CLI. Fontes: [betha.md](betha.md), [tcesc.md](tcesc.md), [ibge.md](ibge.md), [siconfi.md](siconfi.md), [educacao.md](educacao.md).
+Coleta das fontes externas, gravação e publicação. Um pacote por fonte em `packages/importadores/<fonte>/`, sobre o contrato de `packages/importadores/nucleo/`; `apps/worker` agenda as rodadas e traz a CLI. Fontes: [betha.md](betha.md), [tcesc.md](tcesc.md), [ibge.md](ibge.md), [siconfi.md](siconfi.md), [educacao.md](educacao.md), [saude.md](saude.md) (SIOPS, DATASUS, FNS, ANS em `packages/importadores/saude/`).
 
 ## O contrato (`packages/importadores/nucleo`)
 
