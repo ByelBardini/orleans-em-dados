@@ -164,18 +164,27 @@ export const VALORES_DA_REDE: Valores = {
   5934: { '2021': '12', '2025': '14' },
 };
 
+// A pesquisa 39 (indicadores municipais): a mortalidade infantil e um vizinho que a consulta não guarda.
+const ARVORE_DOS_INDICADORES = [
+  no(30279, 'Taxa de mortalidade infantil', [], 'óbitos por mil nascidos vivos'),
+  no(30255, 'Área urbanizada', [], 'km²'),
+];
+const VALORES_DA_MORTALIDADE: Valores = { 30279: { '2023': '9.55', '2024': '15.38' }, 30255: { '2019': '3.1' } };
+
 /** Resultados por `pesquisa:local`, como a API responde: Orleans sem o dígito verificador. */
 export const respostasDasPesquisas = ({
   rede = VALORES_DA_REDE,
   redeSc = VALORES_DA_REDE,
   ideb = VALORES_DO_IDEB,
-}: { rede?: Valores; redeSc?: Valores; ideb?: Valores } = {}) => ({
-  arvores: { '40': ARVORE_DO_IDEB, '13': ARVORE_DA_REDE } as Record<string, unknown>,
+  mortalidade = VALORES_DA_MORTALIDADE,
+}: { rede?: Valores; redeSc?: Valores; ideb?: Valores; mortalidade?: Valores } = {}) => ({
+  arvores: { '40': ARVORE_DO_IDEB, '13': ARVORE_DA_REDE, '39': ARVORE_DOS_INDICADORES } as Record<string, unknown>,
   resultados: {
     '40:4211702': resultado('421170', ideb),
     '40:42': resultado('42', ideb),
     '13:4211702': resultado('421170', rede),
     '13:42': resultado('42', redeSc),
+    '39:4211702': resultado('421170', mortalidade),
   } as Record<string, unknown>,
 });
 

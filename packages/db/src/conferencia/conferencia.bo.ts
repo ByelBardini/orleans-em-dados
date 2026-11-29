@@ -1446,3 +1446,38 @@ export function compararIndiceSaude(
     diferenca: { valor: valor / 100, percentual: percentual / 100 },
   };
 }
+
+// Mortalidade infantil: a taxa feita com o SIM e o SINASC do DATASUS × a que o IBGE publica (indicador 30279). É a
+// mesma base republicada: checagem técnica da conta, sem selo de conferido. A diferença vai para Discrepâncias.
+export type ConferenciaDaMortalidade = {
+  ano: number;
+  estado: 'igual' | 'diferenca' | 'sem_ibge' | 'sem_datasus';
+  taxa: number | null;
+  ibge: number | null;
+  /** Taxa − IBGE, em módulo. */
+  diferenca: number | null;
+};
+
+const TOLERANCIA_DA_TAXA = 1; // em centésimos
+
+/** Óbitos ÷ nascidos × 1.000, em centésimos, arredondando meio para cima: conta em inteiros. */
+const taxaEmCentesimos = (obitos: number, nascidos: number) =>
+  Number((BigInt(obitos) * 100_000n * 2n + BigInt(nascidos)) / (BigInt(nascidos) * 2n));
+
+export function compararMortalidade(
+  ano: number,
+  { obitos, nascidos }: { obitos: number | null; nascidos: number | null },
+  ibge: number | null,
+): ConferenciaDaMortalidade {
+  if (obitos === null || !nascidos) return { ano, estado: 'sem_datasus', taxa: null, ibge, diferenca: null };
+  const taxa = taxaEmCentesimos(obitos, nascidos);
+  if (ibge === null) return { ano, estado: 'sem_ibge', taxa: taxa / 100, ibge: null, diferenca: null };
+  const diferenca = taxa - Math.round(ibge * 100);
+  return {
+    ano,
+    estado: Math.abs(diferenca) <= TOLERANCIA_DA_TAXA ? 'igual' : 'diferenca',
+    taxa: taxa / 100,
+    ibge,
+    diferenca: Math.abs(diferenca) / 100,
+  };
+}

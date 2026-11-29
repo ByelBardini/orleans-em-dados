@@ -5,6 +5,7 @@ import {
   compararGastoEducacao,
   compararGastoSaude,
   compararIndiceSaude,
+  compararMortalidade,
   discrepanciasDeEmpenhos,
   ehParcial,
   montarConferencia,
@@ -27,6 +28,7 @@ import {
   lerGastoSaudeNaBetha,
   lerGastoSaudeNaDca,
   lerIndiceSaude,
+  lerMortalidade,
   lerLimites,
   lerReceitaConferida,
   lerSomasDaDca,
@@ -42,6 +44,7 @@ export type {
   ConferenciaDoGasto,
   ConferenciaDoGastoEducacao,
   ConferenciaDoGastoSaude,
+  ConferenciaDaMortalidade,
   ConferenciaDoIndiceSaude,
   IndiceDaFonte,
   DespesaConferida,
@@ -92,6 +95,12 @@ export async function conferirGastoSaude(ano: number) {
 export async function conferirIndiceSaude(ano: number) {
   const { siops, siconfi } = await lerIndiceSaude(ano);
   return compararIndiceSaude(ano, siops, siconfi);
+}
+
+/** A mortalidade infantil do DATASUS (óbitos ÷ nascidos × 1.000) × a do IBGE: checagem técnica, sem selo. */
+export async function conferirMortalidade(ano: number) {
+  const { obitos, nascidos, ibge } = await lerMortalidade(ano);
+  return compararMortalidade(ano, { obitos, nascidos }, ibge);
 }
 
 const faltandoEm = (necessarias: readonly string[], coletas: readonly { chave: string }[]) =>

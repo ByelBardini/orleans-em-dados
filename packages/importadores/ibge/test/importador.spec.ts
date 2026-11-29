@@ -55,6 +55,7 @@ describe('declaração do importador', () => {
       [900106, 'ibge_educacao_comparacao'],
       [900107, 'ibge_rede_escolar'],
       [900108, 'ibge_ipca'],
+      [900109, 'ibge_saude'],
     ]);
   });
 
@@ -423,6 +424,35 @@ describe('ibge_educacao_comparacao', () => {
         valor: '1',
       }),
     ).toThrow('localidade 4211702');
+  });
+});
+
+describe('ibge_saude', () => {
+  const daSaude = async (respostas = respostasDasPesquisas()) => {
+    const pesquisas = new ClienteIbgeFake({}, {}, respostas);
+    const consulta = criarImportadorIbge({ cliente: new ClienteIbgeFake({}), pesquisas }).consultas.find(
+      (c) => c.chave === 'ibge_saude',
+    )!;
+    const coleta = await consulta.coletar({ ano: 2026 });
+    const linhas = coleta.registros.map((r: RegistroBruto) => consulta.normalizar(r));
+    return { pesquisas, coleta, linhas, validacao: consulta.validar(coleta, linhas) };
+  };
+
+  it('pede a pesquisa 39 de Orleans e guarda só a mortalidade infantil (30279)', async () => {
+    const { pesquisas, linhas, validacao } = await daSaude();
+
+    expect(pesquisas.pedidosDePesquisa).toEqual(['arvore:39', 'resultados:39:4211702']);
+    expect(validacao.erros).toEqual([]);
+    expect(linhas.map((l) => [l.localidade, l.variavel, l.periodo, l.valor])).toEqual([
+      ['4211702', '30279', '2023', '9.55'],
+      ['4211702', '30279', '2024', '15.38'],
+    ]);
+  });
+
+  it('sem a mortalidade na resposta, a validação recusa o lote', async () => {
+    const { validacao } = await daSaude(respostasDasPesquisas({ mortalidade: { 30255: { '2019': '3.1' } } }));
+
+    expect(validacao.erros).toEqual(['ibge_saude: a pesquisa 39 não trouxe o indicador 30279']);
   });
 });
 

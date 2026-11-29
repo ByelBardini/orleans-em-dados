@@ -2,7 +2,7 @@
 // da API e da tela conferirem o número sem precisar de conta. Nenhum dado real. As contas fecham como na fonte:
 // aplicado ÷ base = percentual, subfunções = total, grupos do FNS = bloco.
 import type { RegistroBruto, Snapshot } from '@orleans-em-dados/importador-nucleo';
-import { ANO, snapshot } from './snapshots';
+import { ANO, ANO_DA_COLETA_IBGE, snapshot } from './snapshots';
 
 export const ANOS_DA_SAUDE = [ANO - 1, ANO];
 
@@ -133,6 +133,91 @@ export const fnsRepasses = ({ ano = ANO } = {}): Snapshot =>
     { ano },
   );
 
+// DATASUS: a série inteira num lote do ano da coleta. Valores fictícios e redondos; 2025 é preliminar.
+export const ANOS_DO_DATASUS = [2020, 2021, 2022, 2023, 2024, 2025];
+const PRELIMINAR_DESDE = 2025;
+
+type ValorDoDatasus = { lugar: string; indicador: string; recorte?: string; periodo: number; valor: number | null };
+const valorDoDatasus = ({ lugar, indicador, recorte = '', periodo, valor }: ValorDoDatasus): RegistroBruto => ({
+  id: `${lugar}:${recorte}:${indicador}:${periodo}`,
+  lugar,
+  recorte,
+  indicador,
+  periodo: String(periodo),
+  valor: valor === null ? null : String(valor),
+  unidade: 'pessoas',
+  preliminar: periodo >= PRELIMINAR_DESDE,
+});
+
+/** Nascidos de cada lugar por ano: o total e as partes de cada quadro, fechando no total. */
+export const NASCIDOS: Record<string, number[]> = {
+  '4211702': [300, 310, 320, 330, 340, 280],
+  rs42015: [5000, 5100, 5200, 5300, 5400, 4800],
+  '42': [90000, 91000, 92000, 93000, 94000, 85000],
+  '1': [2500000, 2450000, 2400000, 2350000, 2300000, 2200000],
+};
+
+const partesDoAno = (total: number) => ({
+  consultas: { nenhuma: total / 10, '7_ou_mais_consultas': (total * 8) / 10, ignorado: total / 10 },
+  parto: { vaginal: (total * 4) / 10, cesario: (total * 6) / 10 },
+  idade: { '15_a_19_anos': total / 10, '20_a_24_anos': (total * 9) / 10 },
+  peso: { '1500_a_2499_g': total / 10, '3000_a_3999_g': (total * 9) / 10 },
+});
+
+export const datasusNascimentos = ({ nascidos = NASCIDOS } = {}): Snapshot =>
+  snapshot(
+    900701,
+    Object.entries(nascidos).flatMap(([lugar, porAno]) =>
+      porAno.flatMap((total, i) => {
+        const periodo = ANOS_DO_DATASUS[i]!;
+        return [
+          valorDoDatasus({ lugar, indicador: 'nascidos_vivos', periodo, valor: total }),
+          ...Object.entries(partesDoAno(total)).flatMap(([quadro, partes]) =>
+            Object.entries(partes).map(([parte, valor]) =>
+              valorDoDatasus({ lugar, indicador: 'nascidos_vivos', recorte: `${quadro}:${parte}`, periodo, valor }),
+            ),
+          ),
+        ];
+      }),
+    ),
+    { ano: ANO_DA_COLETA_IBGE },
+  );
+
+export const OBITOS: Record<string, (number | null)[]> = {
+  '4211702': [3, 2, 4, 1, 5, 2],
+  rs42015: [50, 48, 46, 44, 42, 40],
+  '42': [800, 790, 780, 770, 760, 700],
+  '1': [30000, 29000, 28000, 27000, 26000, 25000],
+};
+
+export const datasusObitosInfantis = ({ obitos = OBITOS } = {}): Snapshot =>
+  snapshot(
+    900702,
+    Object.entries(obitos).flatMap(([lugar, porAno]) =>
+      porAno.map((valor, i) =>
+        valorDoDatasus({ lugar, indicador: 'obitos_infantis', periodo: ANOS_DO_DATASUS[i]!, valor }),
+      ),
+    ),
+    { ano: ANO_DA_COLETA_IBGE },
+  );
+
+/** A mortalidade infantil do IBGE (pesquisa 39, indicador 30279) de Orleans: igual à conta do DATASUS. */
+export const ibgeSaude = ({ taxas = { 2023: '3.03', 2024: '14.71' } as Record<number, string> } = {}): Snapshot =>
+  snapshot(
+    900109,
+    Object.entries(taxas).map(([periodo, valor]) => ({
+      id: `4211702:pesquisa-39:30279:${periodo}:Taxa de mortalidade infantil`,
+      tabela: 'pesquisa-39',
+      variavel: '30279',
+      unidade: 'óbitos por mil nascidos vivos',
+      periodo,
+      categoria: 'Taxa de mortalidade infantil',
+      localidade: '4211702',
+      valor,
+    })),
+    { ano: ANO_DA_COLETA_IBGE },
+  );
+
 const porAno = (gerar: (opcoes: { ano: number }) => Snapshot) => () => ANOS_DA_SAUDE.map((ano) => gerar({ ano }));
 
 export const SAUDE = {
@@ -140,6 +225,9 @@ export const SAUDE = {
   siops_demonstrativo: porAno(siopsDemonstrativo),
   siops_indicadores: porAno(siopsIndicadores),
   fns_repasses: porAno(fnsRepasses),
+  datasus_nascimentos: () => [datasusNascimentos()],
+  datasus_obitos_infantis: () => [datasusObitosInfantis()],
+  ibge_saude: () => [ibgeSaude()],
 };
 
 export type ChaveDeSaude = keyof typeof SAUDE;

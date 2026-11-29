@@ -2,7 +2,7 @@
 // e as ações do FMS, e a despesa total do SIOPS ao lado da função 10. Visões diferentes ficam lado a lado, nunca
 // somadas, e nada aqui afirma causa. Fora de /api/discrepancias?ano e da conta do ano.
 import type { SaudeDiscrepancias } from '@orleans-em-dados/contracts';
-import { conferirGastoSaude, conferirIndiceSaude } from '@orleans-em-dados/db/conferencias';
+import { conferirGastoSaude, conferirIndiceSaude, conferirMortalidade } from '@orleans-em-dados/db/conferencias';
 import { consultar } from '../../lib/consultas';
 import { NOME_DO_DEMONSTRATIVO, NOME_DO_RREO } from './dinheiro.service';
 import {
@@ -54,6 +54,28 @@ const funcao10Empenhada = () =>
      ORDER BY ano`,
     [],
   );
+
+const anosDosObitos = () =>
+  consultar<{ periodo: string }>(
+    `SELECT DISTINCT periodo FROM saude_valores_publicados
+     WHERE indicador = 'obitos_infantis' AND lugar = '4211702' AND recorte = ''
+     ORDER BY periodo`,
+    [],
+  );
+
+/** A taxa feita com o SIM e o SINASC × a do IBGE, só nos anos em que diferem além de 0,01. */
+async function casosDaMortalidade(): Promise<Caso[]> {
+  const conferencias = await Promise.all(
+    (await anosDosObitos()).map(({ periodo }) => conferirMortalidade(Number(periodo))),
+  );
+  return conferencias.flatMap((c) =>
+    c.estado === 'diferenca'
+      ? [casoDe(c.ano, 'Mortalidade infantil, por mil nascidos vivos', soValor(c.taxa), soValor(c.ibge))].filter(
+          presente,
+        )
+      : [],
+  );
+}
 
 const lado = (coluna: string, lote: LoteDeSaude, nome: string): Grupo['fonteA'] => ({
   coluna,
@@ -121,6 +143,10 @@ export async function discrepanciasDaSaude(): Promise<SaudeDiscrepancias> {
     .filter(presente);
 
   const [loteDaBetha] = gasto.length ? await lotesDeMaiorAno(['despesas']) : [];
+  const mortalidade = await casosDaMortalidade();
+  const [loteDosObitos, loteDoIbge] = mortalidade.length
+    ? await lotesDeMaiorAno(['datasus_obitos_infantis', 'ibge_saude'])
+    : [];
   const grupos: (Grupo | null)[] = [
     indices.length && loteDoSiops && loteDoRreo
       ? {
@@ -157,6 +183,17 @@ export async function discrepanciasDaSaude(): Promise<SaudeDiscrepancias> {
           fonteA: lado('SIOPS', loteDoSiops, NOME_DO_DEMONSTRATIVO),
           fonteB: lado('SICONFI', loteDaDca, NOME_DA_DCA),
           casos: total,
+        }
+      : null,
+    mortalidade.length && loteDosObitos && loteDoIbge
+      ? {
+          id: 'mortalidade',
+          rotulo: 'Mortalidade infantil: DATASUS × IBGE',
+          explicacao:
+            'A taxa feita com os óbitos de menores de 1 ano (SIM) e os nascidos vivos (SINASC) do DATASUS, e a que o IBGE publica. O IBGE republica o mesmo SIM e SINASC: é uma checagem da conta, não uma conferência entre fontes independentes.',
+          fonteA: lado('DATASUS', loteDosObitos, 'DATASUS, SIM e SINASC'),
+          fonteB: lado('IBGE', loteDoIbge, 'IBGE, indicador 30279'),
+          casos: mortalidade,
         }
       : null,
   ];

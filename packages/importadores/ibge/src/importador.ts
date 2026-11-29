@@ -433,6 +433,40 @@ function consultaDaRedeEscolar(pesquisas: ClienteDePesquisas): ConsultaImportada
   };
 }
 
+// A mortalidade infantil da pesquisa 39 (indicador 30279): é o SIM ÷ SINASC do DATASUS republicado, e serve de
+// checagem técnica da conta da API, nunca de conferência (a mesma base).
+const PESQUISA_DA_SAUDE = '39';
+const MORTALIDADE_INFANTIL = '30279';
+
+function consultaDaSaude(pesquisas: ClienteDePesquisas): ConsultaImportada<LinhaDoIbge> {
+  const locais = [IBGE.municipio];
+  return {
+    id: 900109,
+    chave: 'ibge_saude',
+    tabela: tabelas.ibgeValores,
+    async coletar() {
+      const arvore = await pesquisas.arvore(PESQUISA_DA_SAUDE);
+      const registros = registrosDaPesquisa(
+        PESQUISA_DA_SAUDE,
+        arvore,
+        await pesquisas.resultados(PESQUISA_DA_SAUDE, IBGE.municipio),
+      ).filter((r) => r.variavel === MORTALIDADE_INFANTIL);
+      return {
+        filtro: { localidade: IBGE.municipio, pesquisa: PESQUISA_DA_SAUDE, indicador: MORTALIDADE_INFANTIL },
+        totalHits: registros.length,
+        registros,
+      };
+    },
+    normalizar: (registro) => normalizarPesquisa(registro, locais),
+    validar: (_coleta, linhas) => ({
+      conferencia: [],
+      erros: linhas.length
+        ? []
+        : [`ibge_saude: a pesquisa ${PESQUISA_DA_SAUDE} não trouxe o indicador ${MORTALIDADE_INFANTIL}`],
+    }),
+  };
+}
+
 export function criarImportadorIbge({
   cliente = new IbgeClienteHttp(),
   pesquisas = new IbgeClienteHttp(),
@@ -477,6 +511,7 @@ export function criarImportadorIbge({
         validarIpca,
         cliente,
       ),
+      consultaDaSaude(pesquisas),
     ],
   };
 }

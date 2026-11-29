@@ -150,6 +150,22 @@ function registrosDoQuadro(
     );
     if (comTotal) registros.push(registro('', linha.valores.at(-1) ?? null));
   }
+  // A contagem sozinha: o ano pedido sem linha é sem dado, nulo, e não zero (o zero vem escrito com as zeradas).
+  if (!temTotal && comTotal) {
+    const lidos = new Set(tabela.linhas.map((l) => l.rotulo));
+    for (const periodo of [...anos].filter((a) => !lidos.has(a))) {
+      registros.push({
+        id: idExterno(lugar, '', declaracao.indicador, periodo),
+        lugar,
+        recorte: '',
+        indicador: declaracao.indicador,
+        periodo,
+        valor: null,
+        unidade: declaracao.unidade,
+        preliminar: declaracao.temPreliminar && ehPreliminar(tabela, Number(periodo)),
+      });
+    }
+  }
   return { registros, erros };
 }
 

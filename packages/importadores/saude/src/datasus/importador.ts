@@ -3,6 +3,7 @@
 import type { Importador } from '@orleans-em-dados/importador-nucleo';
 import { DatasusClienteHttp, type ClienteDatasus } from './cliente';
 import { consultaDosNascimentos } from './nascimentos';
+import { consultaDosObitosInfantis } from './obitos';
 
 export function criarImportadorDatasus({
   cliente = new DatasusClienteHttp(),
@@ -13,6 +14,6 @@ export function criarImportadorDatasus({
     // Semanal, segunda às 9h: o SIM e o SINASC mudam aos poucos, e o TabNet é lento.
     agenda: '0 9 * * 1',
     anosDaRodada: (agora) => [agora.getUTCFullYear()],
-    consultas: [consultaDosNascimentos(cliente)],
+    consultas: [consultaDosNascimentos(cliente), consultaDosObitosInfantis(cliente)],
   };
 }

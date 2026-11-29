@@ -1,11 +1,12 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { popularCenario } from '../../../importadores/fixtures/src/banco-de-teste';
-import { siconfiSaude, siopsDemonstrativo } from '../../../importadores/fixtures/src/saude';
+import { ibgeSaude, siconfiSaude, siopsDemonstrativo } from '../../../importadores/fixtures/src/saude';
 import { despesa, siconfiFuncoes, snapshot } from '../../../importadores/fixtures/src/snapshots';
 import {
   conferirGastoEducacao,
   conferirGastoSaude,
   conferirIndiceSaude,
+  conferirMortalidade,
 } from '../../src/conferencia/conferencia.service';
 import { pool } from '../../src/index';
 
@@ -126,5 +127,36 @@ describe('conferirGastoSaude', () => {
     });
 
     expect((await conferirGastoEducacao(2025)).estado).toBe('conferido');
+  });
+});
+
+describe('conferirMortalidade', () => {
+  it('óbitos ÷ nascidos dos lotes do DATASUS igual à taxa do IBGE fica igual', async () => {
+    await popularCenario({ saude: {} });
+
+    expect(await conferirMortalidade(2024)).toEqual({
+      ano: 2024,
+      estado: 'igual',
+      taxa: 14.71,
+      ibge: 14.71,
+      diferenca: 0,
+    });
+  });
+
+  it('taxa do IBGE longe da conta fica em diferença', async () => {
+    await popularCenario({ saude: { ibge_saude: [ibgeSaude({ taxas: { 2024: '15.00' } })] } });
+
+    expect(await conferirMortalidade(2024)).toMatchObject({
+      estado: 'diferenca',
+      taxa: 14.71,
+      ibge: 15,
+      diferenca: 0.29,
+    });
+  });
+
+  it('sem a coleta do IBGE fica sem_ibge', async () => {
+    await popularCenario({ saude: { ibge_saude: null } });
+
+    expect((await conferirMortalidade(2024)).estado).toBe('sem_ibge');
   });
 });

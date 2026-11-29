@@ -3,7 +3,7 @@ import { saudeDiscrepanciasSchema } from '@orleans-em-dados/contracts';
 import { pool } from '@orleans-em-dados/db';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { popularCenario } from '../../../../packages/importadores/fixtures/src/banco-de-teste';
-import { siconfiSaude, siopsDemonstrativo } from '../../../../packages/importadores/fixtures/src/saude';
+import { ibgeSaude, siconfiSaude, siopsDemonstrativo } from '../../../../packages/importadores/fixtures/src/saude';
 import { despesa, siconfiFuncoes, snapshot } from '../../../../packages/importadores/fixtures/src/snapshots';
 import { criarApp } from '../../src/app';
 
@@ -121,6 +121,37 @@ describe('GET /api/saude/discrepancias', () => {
       maior: null,
       nota: 'Sem valor para comparar em uma das fontes.',
     });
+  });
+
+  it('a taxa de mortalidade do DATASUS diferente da do IBGE vira caso, sem selo de conferido', async () => {
+    await popularCenario({
+      saude: { ibge_saude: [ibgeSaude({ taxas: { 2023: '3.03', 2024: '15.00' } })] },
+      despesas: FMS_IGUAL_A_DCA,
+    });
+
+    const { corpo } = await pedir();
+
+    expect(grupo(corpo, 'mortalidade')).toMatchObject({
+      fonteA: { coluna: 'DATASUS' },
+      fonteB: { coluna: 'IBGE' },
+      casos: [
+        {
+          ano: 2024,
+          item: 'Mortalidade infantil, por mil nascidos vivos',
+          a: { valor: 14.71, percentual: null },
+          b: { valor: 15, percentual: null },
+          diferenca: 0.29,
+          maior: 'b',
+          nota: null,
+        },
+      ],
+    });
+  });
+
+  it('com a taxa igual à do IBGE, o grupo da mortalidade some', async () => {
+    const { corpo } = await pedir();
+
+    expect(grupo(corpo, 'mortalidade')).toBeUndefined();
   });
 
   it('sem nenhuma das fontes, disponivel é falso, sem grupos', async () => {

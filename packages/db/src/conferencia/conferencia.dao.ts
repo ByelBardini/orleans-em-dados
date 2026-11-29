@@ -521,6 +521,27 @@ const INDICE_SAUDE = `
   JOIN coletas c ON c.id = f.coleta_id AND c.status <> 'exemplo'
   WHERE f.ano = $1 AND f.indicador = 'indice_saude' AND f.lugar = '4211702' AND c.consulta_id IN (900601, 900203)`;
 
+// A mortalidade infantil de Orleans num ano: óbitos e nascidos dos lotes publicados do DATASUS, e a taxa do IBGE.
+const MORTALIDADE = `
+  SELECT
+    (SELECT v.valor::float8 FROM saude_valores_publicados v JOIN coletas c ON c.id = v.coleta_id AND c.status <> 'exemplo'
+     WHERE v.indicador = 'obitos_infantis' AND v.lugar = '4211702' AND v.recorte = '' AND v.periodo = $1
+     ORDER BY v.ano DESC LIMIT 1) AS obitos,
+    (SELECT v.valor::float8 FROM saude_valores_publicados v JOIN coletas c ON c.id = v.coleta_id AND c.status <> 'exemplo'
+     WHERE v.indicador = 'nascidos_vivos' AND v.lugar = '4211702' AND v.recorte = '' AND v.periodo = $1
+     ORDER BY v.ano DESC LIMIT 1) AS nascidos,
+    (SELECT i.valor::float8 FROM ibge_valores_publicados i JOIN coletas c ON c.id = i.coleta_id AND c.status <> 'exemplo'
+     WHERE i.tabela = 'pesquisa-39' AND i.variavel = '30279' AND i.localidade = '4211702' AND i.periodo = $1
+     ORDER BY i.ano DESC LIMIT 1) AS ibge`;
+
+export async function lerMortalidade(ano: number) {
+  const [linha] = await consultar<{ obitos: number | null; nascidos: number | null; ibge: number | null }>(
+    MORTALIDADE,
+    [String(ano)],
+  );
+  return linha ?? { obitos: null, nascidos: null, ibge: null };
+}
+
 export async function lerIndiceSaude(
   ano: number,
 ): Promise<{ siops: IndiceDaFonte | null; siconfi: IndiceDaFonte | null }> {

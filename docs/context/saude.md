@@ -65,6 +65,8 @@ O relatório da APS (`relatorioaps.saude.gov.br`) não é DATASUS, mas é do Min
 - `importador.ts` — `criarImportadorDatasus`: agenda `0 9 * * 1` (segunda, 9h); `anosDaRodada` é o ano corrente: o lote traz a série inteira.
 - `datasus_nascimentos` (`nascimentos.ts`) — SINASC por residência da mãe, de 2013 em diante, `nascidos_vivos` em `pessoas`: recorte vazio é o total; `consultas:<categoria>`, `parto:<categoria>`, `idade:<faixa>`, `peso:<faixa>`, com a categoria como a fonte escreve, em slug (`consultas:7_ou_mais_consultas`, `parto:cesario`, `idade:15_a_19_anos`, `peso:1500_a_2499_g`, `…:ignorado`). Só entram as categorias com algum nascimento no período. O ano depois de "Dados finais disponíveis até" é `preliminar`; sem a nota, a coleta é recusada.
 
+- `datasus_obitos_infantis` (`obitos.ts`) — SIM por residência (`inf10sc`, `inf10uf`), `obitos_infantis` em `pessoas`, recorte vazio, sem nenhum corte por sexo, raça ou causa (o coletor não pede). Ano com zero óbito vem `0` (as zeradas); ano pedido sem linha fica nulo. A taxa é conta da API.
+
 ## FNS (`src/fns/`)
 
 - `cliente.ts` — `FnsClienteHttp.repasses(ano)`: JSON de `consultafns.saude.gov.br/recursos/consulta-consolidada/repasse-bloco` (`coMunicipioIbge=421170`, 6 dígitos). A resposta não repete o município. Fake em `test/support/fns.ts` (`respostaDoFns`, `grupoDoFns`, `ClienteFnsFake`).
@@ -86,5 +88,6 @@ O relatório da APS (`relatorioaps.saude.gov.br`) não é DATASUS, mas é do Min
 
 - Índice de 15%: fonte preferida SIOPS; `conferido com o SICONFI` quando o valor aplicado do Anexo 14 é igual ao centavo e o percentual fica a até 0,01 ponto (o SIOPS trunca, o SICONFI arredonda). Regra em [conferencia.md](conferencia.md).
 - Gasto (função 10 da DCA): conferido contra as 8 ações do FMS na Betha 57170 (`ACOES_DE_SAUDE`), de 2021 em diante.
+- Fixtures do DATASUS e do IBGE: `datasusNascimentos({ nascidos })`, `datasusObitosInfantis({ obitos })`, `ibgeSaude({ taxas })`, no lote de 2026 com 2020 a 2025 (2025 preliminar); a taxa do IBGE de 2023 e 2024 é igual à conta.
 - Fixtures: `packages/importadores/fixtures/src/saude.ts` (`SAUDE`, um gerador por consulta, anos `ANOS_DA_SAUDE`). `popularCenario({ saude: {} })` grava todas; sem a chave, nenhuma; `{ saude: { fns_repasses: null } }` deixa a consulta sem coleta.
 - Dado pessoal: nenhum microdado no banco nem no git; nenhum corte com célula abaixo de 5; a lista de estabelecimentos do CNES não é publicada.
