@@ -9,7 +9,12 @@ import {
   type Importador,
   type Snapshot,
 } from '@orleans-em-dados/importador-nucleo';
-import { criarImportadorDatasus, criarImportadorFns, criarImportadorSiops } from '@orleans-em-dados/importador-saude';
+import {
+  criarImportadorAns,
+  criarImportadorDatasus,
+  criarImportadorFns,
+  criarImportadorSiops,
+} from '@orleans-em-dados/importador-saude';
 import { criarImportadorSiconfi } from '@orleans-em-dados/importador-siconfi';
 import { criarImportadorTcesc } from '@orleans-em-dados/importador-tcesc';
 import { EDUCACAO, type CenarioDeEducacao, type ChaveDeEducacao } from './educacao';
@@ -145,7 +150,8 @@ export async function popularCenario(cenario: Partial<Lotes> = {}): Promise<void
       ...siconfi.consultas,
       ...criarImportadorSiops({ cliente: semColeta }).consultas,
       ...criarImportadorFns({ cliente: semColeta }).consultas,
-      ...criarImportadorDatasus({ cliente: semColeta }).consultas,
+      ...criarImportadorDatasus({ cliente: semColeta, aps: semColeta }).consultas,
+      ...criarImportadorAns({ cliente: semColeta }).consultas,
       ...ibge.consultas,
     ];
     for (const [chave, padrao] of Object.entries(SAUDE) as [ChaveDeSaude, () => Snapshot[]][]) {

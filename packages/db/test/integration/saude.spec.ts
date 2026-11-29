@@ -33,7 +33,7 @@ function inserirValor(
   );
 }
 
-function inserirFinanca(coletaId: number, { valor = '1234.56' as string | null, percentual = '22.64' } = {}) {
+function inserirFinanca(coletaId: number, { valor = '1234.56' as string | null, percentual = '22.41' } = {}) {
   return pool.query(
     `INSERT INTO saude_financas (coleta_id, id_externo, ano, periodo, indicador, lugar, recorte, valor, percentual)
      VALUES ($1, '4211702::indice_saude:2024', 2024, '2024', 'indice_saude', '4211702', '', $2, $3)`,
@@ -128,14 +128,14 @@ describe('saude_valores', () => {
 describe('saude_financas', () => {
   it('guarda dinheiro e percentual exatos, com duas casas', async () => {
     const coleta = await novaColeta(DEMONSTRATIVO, 2024);
-    await inserirFinanca(coleta, { valor: '20342844.14', percentual: '22.64' });
+    await inserirFinanca(coleta, { valor: '20123456.78', percentual: '22.41' });
 
     const { rows } = await pool.query(
       `SELECT valor::text AS valor, percentual::text AS percentual FROM saude_financas WHERE coleta_id = $1`,
       [coleta],
     );
 
-    expect(rows).toEqual([{ valor: '20342844.14', percentual: '22.64' }]);
+    expect(rows).toEqual([{ valor: '20123456.78', percentual: '22.41' }]);
   });
 
   it('com duas coletas, a view devolve só as linhas da publicada', async () => {

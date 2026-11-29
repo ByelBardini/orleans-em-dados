@@ -95,7 +95,7 @@ describe('ehPreliminar', () => {
 describe('numeroDoTabnet', () => {
   it.each([
     ['1.575,58', '1575.58'],
-    ['2.832', '2832'],
+    ['1.234', '1234'],
     ['0,0', '0.0'],
     ['325', '325'],
   ])('%s vira %s', (celula, esperado) => {

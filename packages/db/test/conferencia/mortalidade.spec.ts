@@ -3,7 +3,7 @@ import { compararMortalidade } from '../../src/conferencia/conferencia.bo';
 
 describe('compararMortalidade', () => {
   it('óbitos ÷ nascidos × 1.000, com duas casas, igual ao IBGE fica igual', () => {
-    expect(compararMortalidade(2024, { obitos: 5, nascidos: 325 }, 15.38)).toEqual({
+    expect(compararMortalidade(2024, { obitos: 7, nascidos: 455 }, 15.38)).toEqual({
       ano: 2024,
       estado: 'igual',
       taxa: 15.38,
@@ -22,15 +22,15 @@ describe('compararMortalidade', () => {
   });
 
   it('diferença de 0,01 ainda é igual, e de 0,02 já é diferença', () => {
-    expect(compararMortalidade(2024, { obitos: 5, nascidos: 325 }, 15.39).estado).toBe('igual');
-    expect(compararMortalidade(2024, { obitos: 5, nascidos: 325 }, 15.4)).toMatchObject({
+    expect(compararMortalidade(2024, { obitos: 7, nascidos: 455 }, 15.39).estado).toBe('igual');
+    expect(compararMortalidade(2024, { obitos: 7, nascidos: 455 }, 15.4)).toMatchObject({
       estado: 'diferenca',
       diferenca: 0.02,
     });
   });
 
   it('sem o IBGE do ano, fica sem_ibge, com a taxa', () => {
-    expect(compararMortalidade(2024, { obitos: 5, nascidos: 325 }, null)).toEqual({
+    expect(compararMortalidade(2024, { obitos: 7, nascidos: 455 }, null)).toEqual({
       ano: 2024,
       estado: 'sem_ibge',
       taxa: 15.38,

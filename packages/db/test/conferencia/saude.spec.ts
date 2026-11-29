@@ -16,22 +16,22 @@ const etapas = (empenhado: number, liquidado: number, pago: number): SomaDoGasto
 describe('compararIndiceSaude', () => {
   it('valor e percentual iguais ao centavo ficam conferidos', () => {
     expect(
-      compararIndiceSaude(2024, { valor: 20342844.14, percentual: 22.64 }, { valor: 20342844.14, percentual: 22.64 }),
+      compararIndiceSaude(2024, { valor: 20123456.78, percentual: 22.41 }, { valor: 20123456.78, percentual: 22.41 }),
     ).toEqual({
       ano: 2024,
       estado: 'conferido',
-      siops: { valor: 20342844.14, percentual: 22.64 },
-      siconfi: { valor: 20342844.14, percentual: 22.64 },
+      siops: { valor: 20123456.78, percentual: 22.41 },
+      siconfi: { valor: 20123456.78, percentual: 22.41 },
       diferenca: { valor: 0, percentual: 0 },
     });
   });
 
-  // Armadilha: o demonstrativo do SIOPS trunca o percentual (22,63 em 2024) onde o SICONFI arredonda (22,64).
+  // Armadilha: o demonstrativo do SIOPS trunca o percentual (22,40) onde o SICONFI arredonda (22,41).
   it('mesmo valor com o percentual a 0,01 ponto, truncado de um lado e arredondado do outro, fica conferido', () => {
     const resultado = compararIndiceSaude(
       2024,
-      { valor: 20342844.14, percentual: 22.63 },
-      { valor: 20342844.14, percentual: 22.64 },
+      { valor: 20123456.78, percentual: 22.4 },
+      { valor: 20123456.78, percentual: 22.41 },
     );
 
     expect(resultado).toMatchObject({ estado: 'conferido', diferenca: { valor: 0, percentual: -0.01 } });
@@ -40,15 +40,15 @@ describe('compararIndiceSaude', () => {
   it('percentual igual e valor diferente em R$ 0,01 é diferença: o percentual sozinho não confere', () => {
     const resultado = compararIndiceSaude(
       2024,
-      { valor: 100.01, percentual: 22.64 },
-      { valor: 100, percentual: 22.64 },
+      { valor: 100.01, percentual: 22.41 },
+      { valor: 100, percentual: 22.41 },
     );
 
     expect(resultado).toMatchObject({ estado: 'diferenca', diferenca: { valor: 0.01, percentual: 0 } });
   });
 
   it('mesmo valor com o percentual a 0,02 ponto é diferença', () => {
-    expect(compararIndiceSaude(2024, { valor: 100, percentual: 22.62 }, { valor: 100, percentual: 22.64 }).estado).toBe(
+    expect(compararIndiceSaude(2024, { valor: 100, percentual: 22.39 }, { valor: 100, percentual: 22.41 }).estado).toBe(
       'diferenca',
     );
   });

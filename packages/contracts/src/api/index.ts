@@ -24,3 +24,4 @@ export * from './saude';
 // O caderno de Saúde: o prefixo `saude<Aba>` separa do healthcheck (`saudeSchema`).
 export * from './saude/dinheiro';
 export * from './saude/discrepancias';
+export * from './saude/cuidado';

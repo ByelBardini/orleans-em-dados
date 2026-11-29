@@ -1423,7 +1423,7 @@ export type ConferenciaDoIndiceSaude =
       diferenca: IndiceDaFonte;
     };
 
-// O demonstrativo do SIOPS trunca o percentual (22,63 em 2024) e o Anexo 14 arredonda (22,64): com o mesmo
+// O demonstrativo do SIOPS trunca o percentual e o Anexo 14 arredonda, e os dois podem diferir em 0,01 ponto: com o mesmo
 // valor aplicado, a diferença de até 0,01 ponto é do arredondamento, não do dado.
 const TOLERANCIA_DO_PERCENTUAL = 1; // em centésimos de ponto
 

@@ -218,6 +218,151 @@ export const ibgeSaude = ({ taxas = { 2023: '3.03', 2024: '14.71' } as Record<nu
     { ano: ANO_DA_COLETA_IBGE },
   );
 
+type Valor = {
+  lugar: string;
+  indicador: string;
+  recorte?: string;
+  periodo: string;
+  valor: number | null;
+  unidade: string;
+};
+const valorDaSaude = ({ lugar, indicador, recorte = '', periodo, valor, unidade }: Valor): RegistroBruto => ({
+  id: `${lugar}:${recorte}:${indicador}:${periodo}`,
+  lugar,
+  recorte,
+  indicador,
+  periodo,
+  valor: valor === null ? null : String(valor),
+  unidade,
+  preliminar: false,
+});
+
+/** A cobertura da APS: Orleans em duas competências, SC e o Brasil na mais recente. Passa de 100% de propósito. */
+export const apsCobertura = (): Snapshot =>
+  snapshot(
+    900703,
+    [
+      ...[
+        ['2024-12', 120.5, 8, 1],
+        ['2025-09', 125, 9, 0],
+      ].flatMap(([periodo, cobertura, esf, eap]) => [
+        valorDaSaude({
+          lugar: '4211702',
+          indicador: 'aps_cobertura',
+          periodo: String(periodo),
+          valor: Number(cobertura),
+          unidade: '%',
+        }),
+        valorDaSaude({
+          lugar: '4211702',
+          indicador: 'aps_capacidade',
+          periodo: String(periodo),
+          valor: 30000,
+          unidade: 'pessoas',
+        }),
+        valorDaSaude({
+          lugar: '4211702',
+          indicador: 'aps_populacao',
+          periodo: String(periodo),
+          valor: 24000,
+          unidade: 'pessoas',
+        }),
+        valorDaSaude({
+          lugar: '4211702',
+          indicador: 'aps_equipes',
+          recorte: 'esf',
+          periodo: String(periodo),
+          valor: Number(esf),
+          unidade: 'equipes',
+        }),
+        valorDaSaude({
+          lugar: '4211702',
+          indicador: 'aps_equipes',
+          recorte: 'eap',
+          periodo: String(periodo),
+          valor: Number(eap),
+          unidade: 'equipes',
+        }),
+      ]),
+      valorDaSaude({ lugar: '42', indicador: 'aps_cobertura', periodo: '2025-09', valor: 110, unidade: '%' }),
+      valorDaSaude({ lugar: '1', indicador: 'aps_cobertura', periodo: '2025-09', valor: 98, unidade: '%' }),
+    ],
+    { ano: ANO_DA_COLETA_IBGE },
+  );
+
+export const cnesLeitos = (): Snapshot =>
+  snapshot(
+    900705,
+    [
+      ['4211702', '2024-12', 50, 30],
+      ['4211702', '2025-10', 52, 31],
+      ['rs42015', '2025-10', 900, 600],
+      ['42', '2025-10', 20000, 15000],
+    ].flatMap(([lugar, periodo, existentes, sus]) => [
+      valorDaSaude({
+        lugar: String(lugar),
+        indicador: 'leitos',
+        recorte: 'existentes',
+        periodo: String(periodo),
+        valor: Number(existentes),
+        unidade: 'leitos',
+      }),
+      valorDaSaude({
+        lugar: String(lugar),
+        indicador: 'leitos',
+        recorte: 'sus',
+        periodo: String(periodo),
+        valor: Number(sus),
+        unidade: 'leitos',
+      }),
+    ]),
+    { ano: ANO_DA_COLETA_IBGE },
+  );
+
+export const sihInternacoes = (): Snapshot =>
+  snapshot(
+    900706,
+    [
+      ['4211702', '2024', 2400],
+      ['4211702', '2025', 2420],
+      ['rs42015', '2025', 40000],
+      ['42', '2025', 500000],
+    ].map(([lugar, periodo, valor]) =>
+      valorDaSaude({
+        lugar: String(lugar),
+        indicador: 'internacoes',
+        periodo: String(periodo),
+        valor: Number(valor),
+        unidade: 'internações',
+      }),
+    ),
+    { ano: ANO_DA_COLETA_IBGE },
+  );
+
+export const ansBeneficiarios = (): Snapshot =>
+  snapshot(
+    900901,
+    [
+      valorDaSaude({
+        lugar: '4211702',
+        indicador: 'beneficiarios',
+        recorte: 'assistencia_medica',
+        periodo: '2026',
+        valor: 4880,
+        unidade: 'pessoas',
+      }),
+      valorDaSaude({
+        lugar: '4211702',
+        indicador: 'beneficiarios',
+        recorte: 'odontologico',
+        periodo: '2026',
+        valor: 400,
+        unidade: 'pessoas',
+      }),
+    ],
+    { ano: ANO_DA_COLETA_IBGE },
+  );
+
 const porAno = (gerar: (opcoes: { ano: number }) => Snapshot) => () => ANOS_DA_SAUDE.map((ano) => gerar({ ano }));
 
 export const SAUDE = {
@@ -228,6 +373,10 @@ export const SAUDE = {
   datasus_nascimentos: () => [datasusNascimentos()],
   datasus_obitos_infantis: () => [datasusObitosInfantis()],
   ibge_saude: () => [ibgeSaude()],
+  aps_cobertura: () => [apsCobertura()],
+  cnes_leitos: () => [cnesLeitos()],
+  sih_internacoes: () => [sihInternacoes()],
+  ans_beneficiarios: () => [ansBeneficiarios()],
 };
 
 export type ChaveDeSaude = keyof typeof SAUDE;

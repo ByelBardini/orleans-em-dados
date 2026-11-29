@@ -280,7 +280,7 @@ describe('registrosDoIndiceSaude', () => {
 });
 
 describe('normalizarIndiceSaude', () => {
-  const registroDe = (itens = contaDaSaude(20342844.14, 22.64)) => registrosDoIndiceSaude(itens).registros[0]!;
+  const registroDe = (itens = contaDaSaude(20123456.78, 22.41)) => registrosDoIndiceSaude(itens).registros[0]!;
 
   it('a linha da saúde vira indice_saude de Orleans, com valor e percentual em texto decimal', () => {
     expect(normalizarIndiceSaude(registroDe())).toEqual({
@@ -289,20 +289,20 @@ describe('normalizarIndiceSaude', () => {
       indicador: 'indice_saude',
       lugar: '4211702',
       recorte: '',
-      valor: '20342844.14',
-      percentual: '22.64',
+      valor: '20123456.78',
+      percentual: '22.41',
     });
   });
 
   it('o texto de 2017 com erro de digitação é aceito pelo cod_conta certo', () => {
     const registro = registroDe(
-      contaDoRreo(CONTA_DA_SAUDE_2017, 9485187.39, 22.77, 15, { cod_conta: COD_CONTA_DA_SAUDE, exercicio: 2017 }),
+      contaDoRreo(CONTA_DA_SAUDE_2017, 9123456.71, 21.18, 15, { cod_conta: COD_CONTA_DA_SAUDE, exercicio: 2017 }),
     );
 
     expect(normalizarIndiceSaude(registro)).toMatchObject({
       periodo: '2017',
-      valor: '9485187.39',
-      percentual: '22.77',
+      valor: '9123456.71',
+      percentual: '21.18',
     });
   });
 
