@@ -62,6 +62,7 @@ type Respostas = {
   empenho?: unknown;
   conferencia?: unknown;
   educacao?: unknown;
+  saude?: unknown;
   entidade?: string;
 };
 
@@ -72,6 +73,7 @@ function instalar({
   empenho = empenhos(),
   conferencia = conferenciaGravada(),
   educacao = { disponivel: false, faltando: ['siope_anexo8'], grupos: [] },
+  saude = { disponivel: false, faltando: ['siops_demonstrativo'], grupos: [] },
   entidade = '',
 }: Respostas = {}) {
   return new FetchFake()
@@ -81,6 +83,7 @@ function instalar({
     .responder(`/api/despesas/empenhos/resumo?ano=2025&entidade=${entidade}`, empenho)
     .responder('/api/conferencias?ano=2025', conferencia)
     .responder('/api/educacao/discrepancias', educacao)
+    .responder('/api/saude/discrepancias', saude)
     .instalar();
 }
 
@@ -792,6 +795,96 @@ describe('caso de rubricas que se compensam', () => {
     expect(celula).toHaveTextContent(`R$${NBSP}15.312,12 entre rubricas`);
     expect(celula).toHaveTextContent('sem efeito no total');
     expect(celula).not.toHaveTextContent('meses diferentes');
+  });
+});
+
+const ladoDaSaude = (coluna: string) => ({
+  coluna,
+  lado: `no ${coluna}`,
+  nome: `${coluna}, demonstrativo`,
+  url: `https://${coluna.toLowerCase()}.exemplo`,
+});
+
+const discrepanciasDaSaude = () => ({
+  disponivel: true,
+  faltando: [],
+  grupos: [
+    {
+      id: 'indices',
+      rotulo: 'Índice de 15%: SIOPS × SICONFI',
+      explicacao: 'O valor aplicado em saúde nas duas fontes.',
+      fonteA: ladoDaSaude('SIOPS'),
+      fonteB: ladoDaSaude('SICONFI'),
+      casos: [
+        {
+          ano: 2017,
+          item: 'Aplicado em saúde',
+          a: { valor: 1000, percentual: 21.5 },
+          b: { valor: 1100, percentual: 22.4 },
+          diferenca: 100,
+          maior: 'b',
+          nota: null,
+        },
+      ],
+    },
+    {
+      id: 'mortalidade',
+      rotulo: 'Mortalidade infantil: DATASUS × IBGE',
+      explicacao: 'A mesma base republicada: checagem da conta.',
+      fonteA: ladoDaSaude('DATASUS'),
+      fonteB: ladoDaSaude('IBGE'),
+      casos: [
+        {
+          ano: 2024,
+          item: 'Mortalidade infantil, por mil nascidos vivos',
+          a: { valor: 14.71, percentual: null },
+          b: { valor: 15, percentual: null },
+          diferenca: 0.29,
+          maior: 'b',
+          nota: null,
+        },
+      ],
+    },
+  ],
+});
+
+describe('Discrepancias: Saúde', () => {
+  const blocoDaSaude = async () => {
+    await screen.findByRole('heading', { level: 2, name: 'Saúde' });
+    return screen.getByRole('region', { name: 'Saúde' });
+  };
+  const linhaDoCaso = (bloco: HTMLElement, caso: string) => within(bloco).getByText(caso).closest('tr') as HTMLElement;
+
+  it('o bloco da Saúde vem no fim, com cada grupo e as fontes de cada um', async () => {
+    await abrir({ saude: discrepanciasDaSaude() });
+
+    const bloco = await blocoDaSaude();
+    expect(
+      within(bloco).getByRole('heading', { level: 3, name: 'Índice de 15%: SIOPS × SICONFI' }),
+    ).toBeInTheDocument();
+    expect(within(bloco).getByRole('link', { name: 'SIOPS, demonstrativo' })).toHaveAttribute(
+      'href',
+      'https://siops.exemplo',
+    );
+    const linha = linhaDoCaso(bloco, '2017 · Aplicado em saúde');
+    expect(linha.querySelector('td[data-rotulo="SIOPS"]')).toHaveTextContent(`${reais('1.000,00')}21,50%`);
+    expect(linha).toHaveTextContent(`${reais('100,00')} a mais no SICONFI`);
+  });
+
+  it('a mortalidade é taxa por mil, não reais', async () => {
+    await abrir({ saude: discrepanciasDaSaude() });
+
+    const linha = linhaDoCaso(await blocoDaSaude(), '2024 · Mortalidade infantil, por mil nascidos vivos');
+    expect(linha.querySelector('td[data-rotulo="DATASUS"]')).toHaveTextContent('14,71 por mil');
+    expect(linha).toHaveTextContent('0,29 por mil a mais no IBGE');
+    expect(linha).not.toHaveTextContent('R$');
+  });
+
+  it('sem caso, o bloco some, sem título solto', async () => {
+    await abrir();
+
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('heading', { level: 2, name: 'Saúde' })).not.toBeInTheDocument();
   });
 });
 

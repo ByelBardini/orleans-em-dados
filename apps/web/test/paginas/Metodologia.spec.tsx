@@ -413,3 +413,44 @@ describe('Metodologia: privacidade', () => {
     expect(secaoDe('Privacidade')).toContain('correção ou remoção');
   });
 });
+
+describe('Sobre os dados: Saúde', () => {
+  it('explica o índice de 15% da LC 141, a base e o que não é computado', () => {
+    render(<Metodologia />);
+
+    const secao = secaoDe('Saúde: o mínimo de 15%');
+    expect(secao).toContain('LC 141');
+    expect(secao).toContain('receita de impostos');
+    expect(secao).toContain('não computadas');
+  });
+
+  it('explica o selo do SICONFI e o arredondamento do percentual', () => {
+    render(<Metodologia />);
+
+    expect(secaoDe('Saúde: SIOPS e SICONFI')).toContain('conferido com o SICONFI');
+    expect(secaoDe('Saúde: SIOPS e SICONFI')).toContain('0,01 ponto');
+  });
+
+  it('explica a função 10 conferida com o Portal da Transparência de 2021 em diante', () => {
+    render(<Metodologia />);
+
+    expect(secaoDe('Saúde: o gasto da função 10')).toContain('2021');
+  });
+
+  it('explica as visões que não se somam, a janela de 5 anos e o dado preliminar', () => {
+    render(<Metodologia />);
+
+    expect(secaoDe('Saúde: visões que não se somam')).toContain('caixa');
+    expect(secaoDe('Saúde: mortalidade em 5 anos')).toContain('soma os óbitos');
+    expect(secaoDe('Saúde: dado preliminar')).toContain('pode mudar');
+  });
+
+  it('diz que IBGE e CNES são checagem, não conferência, e o que não é publicado', () => {
+    render(<Metodologia />);
+
+    expect(secaoDe('Saúde: IBGE e CNES são checagem')).toContain('mesmos dados');
+    const privacidade = secaoDe('Saúde: o que não é publicado');
+    expect(privacidade).toContain('microdado');
+    expect(privacidade).toContain('menos de 5');
+  });
+});

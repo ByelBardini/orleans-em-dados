@@ -3,6 +3,7 @@ import {
   despesasResumoSchema,
   discrepanciasSchema,
   educacaoDiscrepanciasSchema,
+  saudeDiscrepanciasSchema,
   empenhosResumoSchema,
   receitasSchema,
   type Conferencia as DadosDaConferencia,
@@ -86,6 +87,7 @@ export default function Discrepancias({ ano, entidade, filtros }: PropsDaPagina)
       )}
       {dados?.disponivel && <Conteudo ano={ano} entidade={entidade} filtros={filtros} dados={dados} />}
       <BlocoDeEducacao />
+      <BlocoDeSaude />
     </>
   );
 }
@@ -110,12 +112,47 @@ function BlocoDeEducacao() {
   );
 }
 
+// Saúde: a mesma forma da Educação, de outra rota, com todos os exercícios e fora da conta do ano.
+function BlocoDeSaude() {
+  const { dados, erro } = useApi('/api/saude/discrepancias', saudeDiscrepanciasSchema);
+  if (erro) return <Estado carregando={false} erro={erro} />;
+  if (!dados?.grupos.length) return null;
+  return (
+    <section className="secao solta area-das-discrepancias" aria-label="Saúde">
+      <div className="secao-cab">
+        <h2 className="secao-titulo">Saúde</h2>
+        <span className="legenda">
+          <span>Todos os exercícios com as duas fontes: não depende do filtro de ano e fica fora da conta do ano</span>
+        </span>
+      </div>
+      {dados.grupos.map((g) => (
+        <GrupoDeEducacao
+          key={g.id}
+          grupo={g}
+          prefixo="saude"
+          formatar={g.id === 'mortalidade' ? (valor) => `${decimal(valor)} por mil` : moeda}
+        />
+      ))}
+    </section>
+  );
+}
+
 type GrupoDaEducacao = DadosDaEducacao['grupos'][number];
 type LadoDoCaso = GrupoDaEducacao['casos'][number]['a'];
+/** O grupo de casos da Educação e da Saúde: as duas fontes lado a lado, em reais ou, na mortalidade, por mil. */
+type GrupoDeCasos = Omit<GrupoDaEducacao, 'id'> & { id: string };
 
-function GrupoDeEducacao({ grupo }: { grupo: GrupoDaEducacao }) {
+function GrupoDeEducacao({
+  grupo,
+  prefixo = 'educacao',
+  formatar = moeda,
+}: {
+  grupo: GrupoDeCasos;
+  prefixo?: string;
+  formatar?: (valor: number) => string;
+}) {
   const { fonteA, fonteB } = grupo;
-  const id = `grupo-educacao-${grupo.id}`;
+  const id = `grupo-${prefixo}-${grupo.id}`;
   return (
     <section className="grupo-de-casos" aria-labelledby={id}>
       <div className="grupo-cab">
@@ -157,17 +194,17 @@ function GrupoDeEducacao({ grupo }: { grupo: GrupoDaEducacao }) {
                 {c.nota && <p className="caso-nota">{c.nota}</p>}
               </td>
               <td className="num" data-rotulo={fonteA.coluna}>
-                <LadoDaEducacao lado={c.a} />
+                <LadoDaEducacao lado={c.a} formatar={formatar} />
               </td>
               <td className="num" data-rotulo={fonteB.coluna}>
-                <LadoDaEducacao lado={c.b} />
+                <LadoDaEducacao lado={c.b} formatar={formatar} />
               </td>
               <td className="num caso-diferenca" data-rotulo="Diferença">
                 {c.diferenca === null ? (
                   <span className="apagado">sem valor para comparar</span>
                 ) : (
                   <>
-                    {moeda(c.diferenca)}{' '}
+                    {formatar(c.diferenca)}{' '}
                     <span className="diferenca-lado">a mais {c.maior === 'a' ? fonteA.lado : fonteB.lado}</span>
                   </>
                 )}
@@ -180,10 +217,16 @@ function GrupoDeEducacao({ grupo }: { grupo: GrupoDaEducacao }) {
   );
 }
 
-function LadoDaEducacao({ lado: { valor, percentual } }: { lado: LadoDoCaso }) {
+function LadoDaEducacao({
+  lado: { valor, percentual },
+  formatar,
+}: {
+  lado: LadoDoCaso;
+  formatar: (valor: number) => string;
+}) {
   return (
     <>
-      {valor === null ? <span className="apagado">—</span> : moeda(valor)}
+      {valor === null ? <span className="apagado">—</span> : formatar(valor)}
       {percentual !== null && <div className="sub">{decimal(percentual)}%</div>}
     </>
   );
