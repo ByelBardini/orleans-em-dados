@@ -136,3 +136,61 @@ export function normalizarIndice(registro: RegistroBruto): LinhaDeIndice {
     percentual: coluna(COLUNA_DO_PERCENTUAL),
   };
 }
+
+export type LinhaDoIndiceSaude = {
+  idExterno: string;
+  periodo: string;
+  indicador: 'indice_saude';
+  lugar: string;
+  recorte: '';
+  valor: Dinheiro;
+  percentual: string;
+};
+
+// O texto da linha muda (2017 traz "Serviços Oúblicos"); o cod_conta é estável. O demonstrativo completo
+// da LC 141 (base, mínimo em reais, subfunções) não está na API: é do SIOPS.
+const COD_CONTA_DA_SAUDE = 'AplicacaoTotalDasDespesasComAcoesEServicosPublicosDeSaude';
+// Larga de propósito: linha nova que cite a saúde passa daqui e é recusada na normalização.
+const CONTA_DA_SAUDE = /sa[uú]de/i;
+
+/** A linha da saúde do Anexo 14, agrupada pelo cod_conta: um item por coluna vira um registro. */
+export function registrosDoIndiceSaude(itens: readonly ItemDoRreo[]): { registros: RegistroBruto[]; erros: string[] } {
+  const contas = new Map<string, Record<string, unknown>>();
+  const registros: RegistroBruto[] = [];
+  const erros: string[] = [];
+  for (const { coluna, valor, ...item } of itens) {
+    const codigo = String(item.cod_conta);
+    if (codigo !== COD_CONTA_DA_SAUDE && !CONTA_DA_SAUDE.test(String(item.conta))) continue;
+    let colunas = contas.get(codigo);
+    if (!colunas) {
+      colunas = {};
+      contas.set(codigo, colunas);
+      registros.push({ ...item, id: codigo, colunas });
+    }
+    if (String(coluna) in colunas) erros.push(`coluna "${String(coluna)}" repetida em "${codigo}"`);
+    colunas[String(coluna)] = valor;
+  }
+  return { registros, erros };
+}
+
+export function normalizarIndiceSaude(registro: RegistroBruto): LinhaDoIndiceSaude {
+  const { cod_conta: codigo, exercicio, cod_ibge: ente } = registro;
+  if (String(ente) !== SICONFI.ente) throw new Error(`ente ${String(ente)} recebido; esperado ${SICONFI.ente}`);
+  if (codigo !== COD_CONTA_DA_SAUDE) throw new Error(`cod_conta da saúde desconhecido: ${JSON.stringify(codigo)}`);
+  const colunas = registro.colunas as Record<string, string | number | null | undefined>;
+  const coluna = (nome: string) => {
+    const valor = colunas[nome];
+    if (valor === null || valor === undefined) throw new Error(`indice_saude sem a coluna "${nome}"`);
+    return dinheiro(valor);
+  };
+  const periodo = String(exercicio);
+  return {
+    idExterno: `${SICONFI.ente}::indice_saude:${periodo}`,
+    periodo,
+    indicador: 'indice_saude',
+    lugar: SICONFI.ente,
+    recorte: '',
+    valor: coluna(COLUNA_DO_VALOR),
+    percentual: coluna(COLUNA_DO_PERCENTUAL),
+  };
+}

@@ -7,6 +7,7 @@ import { anexoCoerente, ClienteSiconfiFake } from '../support/dca';
 import {
   anexo14Coerente,
   CONTA_DA_EDUCACAO,
+  COD_CONTA_DA_SAUDE,
   CONTA_DO_FUNDEB,
   contaDoRreo,
   linhasDeOutrosAssuntos,
@@ -67,7 +68,7 @@ describe('importador do SICONFI sobre o Postgres', () => {
 
     const resultado = await rodar(anexoCoerente());
 
-    expect(resultado.consultas.map((c) => c.status)).toEqual(['sem_mudanca', 'sem_mudanca']);
+    expect(resultado.consultas.map((c) => c.status)).toEqual(['sem_mudanca', 'sem_mudanca', 'sem_mudanca']);
   });
 
   describe('consulta siconfi_indices', () => {
@@ -168,6 +169,66 @@ describe('importador do SICONFI sobre o Postgres', () => {
       ]);
 
       expect((await indicesPublicados()).map((l) => l.valor)).toEqual([900, 2000]);
+    });
+  });
+
+  describe('consulta siconfi_saude', () => {
+    const rodarAno = (ano: number, anexo14: (ano: number) => ItemDoRreo[]) =>
+      executar(
+        criarImportadorSiconfi({
+          cliente: new ClienteSiconfiFake(
+            anexoCoerente().map((i) => ({ ...i, exercicio: ano })),
+            anexo14,
+          ),
+        }),
+        ano,
+        { repositorio: new RepositorioDeLotesPostgres(), relogio: () => new Date('2026-11-02T06:00:00.000Z') },
+      );
+
+    const saudePublicada = async () =>
+      (
+        await pool.query(
+          `SELECT ano, id_externo, indicador, lugar, recorte, valor, percentual
+           FROM saude_financas_publicadas ORDER BY ano`,
+        )
+      ).rows;
+
+    it('lote aprovado aparece em saude_financas_publicadas, com valor e percentual exatos', async () => {
+      await rodarAno(2025, (ano) => anexo14Coerente({ ano }));
+
+      expect(await saudePublicada()).toEqual([
+        {
+          ano: 2025,
+          id_externo: '4211702::indice_saude:2025',
+          indicador: 'indice_saude',
+          lugar: '4211702',
+          recorte: '',
+          valor: 900.5,
+          percentual: 19.5,
+        },
+      ]);
+    });
+
+    it('2018 vazio rejeita só a saúde, e a DCA e os índices da educação seguem como antes', async () => {
+      const resultado = await rodarAno(2018, () => []);
+
+      const status = Object.fromEntries(resultado.consultas.map((c) => [c.chave, c.status]));
+      expect(status).toEqual({
+        siconfi_funcoes: 'publicada',
+        siconfi_indices: 'rejeitada',
+        siconfi_saude: 'rejeitada',
+      });
+      expect(await saudePublicada()).toEqual([]);
+    });
+
+    it('linha só com a educação rejeita a saúde e publica a educação', async () => {
+      const resultado = await rodarAno(2024, (ano) =>
+        anexo14Coerente({ ano }).filter((i) => i.cod_conta !== COD_CONTA_DA_SAUDE),
+      );
+
+      const status = Object.fromEntries(resultado.consultas.map((c) => [c.chave, c.status]));
+      expect(status.siconfi_indices).toBe('publicada');
+      expect(status.siconfi_saude).toBe('rejeitada');
     });
   });
 });
