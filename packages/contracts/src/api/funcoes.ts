@@ -54,6 +54,9 @@ export const funcoesSchema = z.strictObject({
   conferenciaEducacao: conferenciaDaEducacaoSchema,
   // Só com `conferenciaEducacao: 'diferenca'`: as três etapas.
   diferencaEducacao: z.array(etapaDaEducacaoSchema).nullable(),
+  // A função 10 × as ações do Fundo Municipal de Saúde na Betha, pela mesma regra da 12.
+  conferenciaSaude: conferenciaDaEducacaoSchema,
+  diferencaSaude: z.array(etapaDaEducacaoSchema).nullable(),
   total: etapasSchema,
   // A população usada no "por morador"; nula sem a coleta do IBGE.
   divisor: pontoDaPopulacaoSchema.nullable(),
@@ -70,6 +73,7 @@ export const funcoesSerieSchema = z.strictObject({
       ano: z.number(),
       conferencia: conferenciaDaFuncaoSchema,
       conferenciaEducacao: conferenciaDaEducacaoSchema,
+      conferenciaSaude: conferenciaDaEducacaoSchema,
       total: etapasSchema,
       funcoes: z.array(subfuncaoSchema.extend({ participacao: etapasSchema })),
       camara: subfuncaoSchema.nullable(),

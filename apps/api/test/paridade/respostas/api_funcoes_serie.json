@@ -9,6 +9,7 @@
         "ano": 2025,
         "conferencia": "conferido",
         "conferenciaEducacao": "conferido",
+        "conferenciaSaude": "diferenca",
         "total": {
           "empenhado": 195000,
           "liquidado": 120000,

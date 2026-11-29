@@ -17,6 +17,7 @@ const ano = (numero: number, funcoes: Ano['funcoes']): Ano => ({
   ano: numero,
   conferencia: 'sem_tce',
   conferenciaEducacao: 'sem_betha',
+  conferenciaSaude: 'sem_betha',
   total: { empenhado: 1, liquidado: 1, pago: 1 },
   funcoes,
   camara: null,

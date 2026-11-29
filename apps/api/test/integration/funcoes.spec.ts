@@ -192,6 +192,50 @@ describe('GET /api/funcoes', () => {
     expect(corpo.diferencaEducacao[0].maior).toBeNull();
   });
 
+  it('função 10 igual à soma das ações do FMS sai com a conferência da Saúde, sem diferença', async () => {
+    await popularCenario({
+      despesas: snapshot(57170, [
+        despesa(
+          '319:1',
+          '33903000000000',
+          { numero: '2010', nome: 'Manutenção da Secretaria de Saúde' },
+          0,
+          15000,
+          0,
+          0,
+        ),
+      ]),
+    });
+
+    const { corpo } = await do2025();
+
+    expect(corpo.conferenciaSaude).toBe('conferido');
+    expect(corpo.diferencaSaude).toBeNull();
+  });
+
+  it('sem nenhuma ação do FMS na Betha, a Saúde fica em diferença com zero, e a Educação não muda', async () => {
+    const { corpo } = await do2025();
+
+    expect(corpo.conferenciaSaude).toBe('diferenca');
+    expect(corpo.diferencaSaude[0]).toEqual({
+      etapa: 'empenhado',
+      dca: 15000,
+      betha: 0,
+      diferenca: 15000,
+      maior: 'dca',
+    });
+    expect(corpo.conferenciaEducacao).toBe('conferido');
+  });
+
+  it('ano sem coleta do Portal da Transparência fica sem_betha na Saúde', async () => {
+    await popularCenario({ siconfiFuncoes: [siconfiFuncoes({ ano: 2023 })] });
+
+    const { corpo } = await pedir('/api/funcoes?ano=2023');
+
+    expect(corpo.conferenciaSaude).toBe('sem_betha');
+    expect(corpo.diferencaSaude).toBeNull();
+  });
+
   it('ano sem coleta do Portal da Transparência fica sem_betha na Educação', async () => {
     await popularCenario({ siconfiFuncoes: [siconfiFuncoes({ ano: 2023 })] });
 
@@ -248,6 +292,13 @@ describe('GET /api/funcoes/serie', () => {
 
     expect(corpo.anos[0]).toMatchObject({ ano: 2018, conferenciaEducacao: 'sem_betha' });
     expect(corpo.anos[2]).toMatchObject({ ano: 2025, conferenciaEducacao: 'conferido' });
+  });
+
+  it('cada ano traz a conferência da Saúde: sem o Portal da Transparência, sem_betha', async () => {
+    const { corpo } = await pedir('/api/funcoes/serie');
+
+    expect(corpo.anos[0]).toMatchObject({ ano: 2018, conferenciaSaude: 'sem_betha' });
+    expect(corpo.anos[2]).toMatchObject({ ano: 2025, conferenciaSaude: 'diferenca' });
   });
 
   it('sem coleta, a série é vazia', async () => {
