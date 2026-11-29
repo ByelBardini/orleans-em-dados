@@ -8,6 +8,7 @@ Dashboard público em React 19 + Vite 6, em TSX. Vive em `apps/web/src/` (pacote
 | ------------------------------------------------------------------------- | ------------------------------------------ |
 | Finanças, Receitas, Despesas, Para onde vai: estados, conta, selos, lista | [`financas.md`](web/financas.md)           |
 | caderno de Educação: abas, `educacao.ts`, componentes                     | [`educacao.md`](web/educacao.md)           |
+| caderno de Saúde: abas, `saude.ts`                                        | [`saude.md`](web/saude.md)                 |
 | página Discrepâncias                                                      | [`discrepancias.md`](web/discrepancias.md) |
 | página Apoiar (Pix, QR, texto obrigatório, layout)                        | [`apoiar.md`](web/apoiar.md)               |
 | armadilhas                                                                | [`armadilhas.md`](web/armadilhas.md)       |
