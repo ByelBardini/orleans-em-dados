@@ -1,0 +1,81 @@
+# Saúde
+
+O caderno de Saúde: dinheiro (índice de 15% da LC 141, gasto da função 10, de onde vem o dinheiro) e cuidado (nascimentos, mortalidade infantil, atenção primária, leitos, internações, plano de saúde). Tabelas em `packages/db/` ([db.md](db.md)); a linha do índice no SICONFI em [siconfi.md](siconfi.md).
+
+## Modelo
+
+- `saude_valores` — contagem, taxa e percentual: `indicador`, `lugar`, `recorte`, `periodo`, `valor` `NUMERIC(18,4)`, `texto`, `unidade`, `preliminar` (padrão `false`).
+- `saude_financas` — dinheiro e índice legal: `indicador`, `lugar`, `recorte`, `periodo`, `valor` `NUMERIC(18,2)`, `percentual` `NUMERIC(7,2)`.
+- Views `saude_valores_publicados` e `saude_financas_publicadas` (só a coleta apontada por `publicacoes`).
+- `id_externo`: `lugar:recorte:indicador:periodo` (`4211702::indice_saude:2024`).
+- Sem rede nem etapa (diferente da Educação).
+
+## Vocabulário
+
+- `lugar`: `4211702` Orleans, `rs42015` Região de Saúde Carbonífera, `42` Santa Catarina, `1` Brasil. O prefixo `rs` separa a região do código de microrregião `42015` do IBGE. Lugar entra só quando a fonte publica o agregado: nenhuma soma ou média de municípios é feita aqui.
+- `periodo`: `AAAA` no ano; `AAAA-MM` na competência mensal (APS, leitos). Sem dado: `valor` nulo, nunca zero.
+- `coletas.ano`: o exercício no dinheiro (SIOPS, FNS, SICONFI), lote por ano; o ano da coleta no TabNet do DATASUS e no relatório da APS, cujo lote traz a série inteira, como no IBGE.
+
+## Fontes e consultas
+
+| id     | fonte     | chave                     | tabela           |
+| ------ | --------- | ------------------------- | ---------------- |
+| 900109 | `ibge`    | `ibge_saude`              | `ibge_valores`   |
+| 900203 | `siconfi` | `siconfi_saude`           | `saude_financas` |
+| 900601 | `siops`   | `siops_demonstrativo`     | `saude_financas` |
+| 900602 | `siops`   | `siops_indicadores`       | `saude_valores`  |
+| 900701 | `datasus` | `datasus_nascimentos`     | `saude_valores`  |
+| 900702 | `datasus` | `datasus_obitos_infantis` | `saude_valores`  |
+| 900703 | `datasus` | `aps_cobertura`           | `saude_valores`  |
+| 900704 | `datasus` | `cnes_equipes`            | `saude_valores`  |
+| 900705 | `datasus` | `cnes_leitos`             | `saude_valores`  |
+| 900706 | `datasus` | `sih_internacoes`         | `saude_valores`  |
+| 900801 | `fns`     | `fns_repasses`            | `saude_financas` |
+| 900901 | `ans`     | `ans_beneficiarios`       | `saude_valores`  |
+
+O relatório da APS (`relatorioaps.saude.gov.br`) não é DATASUS, mas é do Ministério da Saúde e entra na fonte `datasus`.
+
+## Pacote `packages/importadores/saude/` (`@orleans-em-dados/importador-saude`)
+
+- `src/http.ts` — `ClienteHttp(fonte, transporte?, esperar?)`: `postarFormulario(url, corpo)` (resposta em latin1), `json(url)`, `textoLatin1(url)`. Repete 429, 5xx e erro de rede até 4 tentativas (2 s, 4 s, 8 s).
+- `src/tabnet.ts` — `ClienteTabnet(http).consultar(url, campos)` (POST com `formato=prn`), `lerTabnet(html)` → `{ cabecalho, linhas: { rotulo, valores }[], filtros, finaisAte }`, `ehPreliminar(tabela, ano)`, `numeroDoTabnet(celula, { tracoEhZero })`, `corpoLatin1(campos)`.
+- `src/html.ts` — `linhasDaTabela(html)` (textos das células de cada `<tr>`), `textoLimpo`, `decodificarEntidades` (entidades do latin1 e numéricas).
+- `test/support/http.ts` — `TransporteHttpFake` (guarda url, método, corpo e content-type), `EsperaFake`, `respostaLatin1`, `respostaJson`, `falhaHttp`. `test/support/tabnet.ts` — `paginaTabnet({ cabecalho, linhas, total, filtros, notas, legendaDoTraco })`, no formato da página real, com números fictícios.
+
+- `src/linhas.ts` — `LinhaDeFinanca`, `LinhaDeValor`, `idExterno(lugar, recorte, indicador, periodo)` e os lugares (`ORLEANS`, `REGIAO_CARBONIFERA`, `SANTA_CATARINA`, `BRASIL`).
+- `src/index.ts` — exporta os `criarImportador*`; o worker registra em `apps/worker/src/registro.ts`.
+
+## SIOPS (`src/siops/`)
+
+- `cliente.ts` — `SiopsClienteHttp`: `demonstrativo(ano)` (POST em `rel_LRF.php`, `cmbPeriodo=2` = 6º bimestre) e `indicadores(campos)` (TabNet). Porta `ClienteSiops`; fake em `test/support/siops-fake.ts`.
+- `demonstrativo.ts` — `lerDemonstrativo(html)` → `{ layout, municipio, exercicio, itens, erros }` e `validarDemonstrativo(linhas)`. Fixture dos dois layouts em `test/support/siops.ts`.
+- `importador.ts` — `criarImportadorSiops({ cliente? })`: agenda `0 7 * * *`, `anosDaRodada` como o SICONFI (último exercício e o anterior; o último muda em maio), histórico de 2013 em diante.
+- `siops_demonstrativo` grava em `saude_financas` (recorte vazio salvo onde dito): `receita_impostos` (III), `indice_saude` (aplicado, com `percentual`), `minimo_exigido` (XVII, só desde 2020), `asps` por subfunção (`atencao_basica`, `hospitalar`, `profilatico`, `vigilancia_sanitaria`, `vigilancia_epidemiologica`, `alimentacao`, `outras`, `total`; só desde 2020), `transferencias_sus` (`total`, `uniao`, `estado`, `outros_municipios`, e `outras_receitas_sus` até 2019), `despesas_nao_computadas`, `despesa_total`. Despesa é a empenhada; receita, a realizada.
+- Dois layouts: até 2019 (regra antiga, sem subfunções nem mínimo em reais; o valor é a última célula preenchida antes do percentual) e desde 2020. Linhas achadas pelo texto; o numeral romano é livre onde muda (transferências XXVIII em 2020, XXIX depois). As subfunções da ASPS são as de (IV) a (X): o bloco das não computadas repete os nomes com outra numeração.
+- Coleta: município do cabeçalho ≠ Orleans, exercício ≠ pedido e linha-chave ausente são erro. `validar`: aplicado ÷ base a até 0,01 ponto do percentual (a fonte trunca: 22,63 em 2024, onde o SICONFI diz 22,64), subfunções = total (XI), origens = total das transferências.
+
+- `indicadores.ts` — `siops_indicadores` grava em `saude_valores`, por exercício (`indmunAA.dbf`): `despesa_por_habitante` (2.1, `reais`), `pessoal_na_despesa` (2.2), `transferencias_na_despesa` (3.1), `transferencias_na_receita` (1.3), `recursos_proprios` (3.2), em `%`. Lugares: Orleans (linha Ano, `SMunic-BR=4509`) e SC (linha UF, "Santa Catarina"). A linha "Total" por UF é o indicador recalculado sobre todos os municípios, sem o DF, e não rotulada Brasil: fica fora. Coluna desconhecida, ano ≠ exercício, filtro que não é Orleans e mais de uma linha de Orleans são erro da coleta.
+
+## FNS (`src/fns/`)
+
+- `cliente.ts` — `FnsClienteHttp.repasses(ano)`: JSON de `consultafns.saude.gov.br/recursos/consulta-consolidada/repasse-bloco` (`coMunicipioIbge=421170`, 6 dígitos). A resposta não repete o município. Fake em `test/support/fns.ts` (`respostaDoFns`, `grupoDoFns`, `ClienteFnsFake`).
+- `importador.ts` — `criarImportadorFns`: agenda `0 8 * * *`; `anosDaRodada` corrente e anterior (caixa: o ano corrente muda); histórico de 2018 em diante. Antes de 2018 os blocos são os 5 antigos (Portaria 3.992/2017): a coleta lança.
+- `fns_repasses` grava `repasse_fns` em `saude_financas`, `recorte` `<bloco>:<grupo>:<bruto|desconto|liquido>`; bloco `manutencao` (10) ou `estruturacao` (11), grupo `total` para o bloco. Grupos conhecidos têm nome curto (`atencao_primaria`, `mac`, `assistencia_farmaceutica`, `gestao_do_sus`, `vigilancia_em_saude`, `atencao_especializada`, `apoio_extraordinario`); grupo novo vira o nome sem acento (`coronavirus_covid_19`). Bloco de código desconhecido é erro.
+- `validar`: grupos = bloco em cada medida; bruto − desconto = líquido. Regime de caixa, diferente do SIOPS (receita): os dois não se conferem.
+
+## Armadilhas do TabNet
+
+- O formulário e a resposta são latin1; o corpo vai codificado em latin1 (`SMunic%EDpio`), não em UTF-8.
+- O município tem código interno, diferente do IBGE: `4509` no SIOPS (`SMunic-BR`), `176` no DATASUS de SC (`SMunicípio`). A Região de Saúde Carbonífera é `15` (`SRegião_de_Saúde_(CIR)`). O SIOPS não tem Região de Saúde.
+- A linha "Total" é a média dos anos no SIOPS e a soma no DATASUS: é descartada na leitura.
+- O cabeçalho vem com entidades HTML entre aspas (`"Sa&uacute;de"`): o `;` da entidade não separa célula.
+- O traço é zero no DATASUS (a legenda diz "Dado numérico igual a 0"); sem a legenda, é sem dado.
+- "Dados finais disponíveis até AAAA" nas notas: todo ano depois é preliminar. Sem a nota, `finaisAte` é nulo.
+- Só http, e os servidores caem com frequência (conexão recusada por minutos): o cliente repete.
+
+## Regras de negócio
+
+- Índice de 15%: fonte preferida SIOPS; `conferido com o SICONFI` quando o valor aplicado do Anexo 14 é igual ao centavo e o percentual fica a até 0,01 ponto (o SIOPS trunca, o SICONFI arredonda). Regra em [conferencia.md](conferencia.md).
+- Gasto (função 10 da DCA): conferido contra as 8 ações do FMS na Betha 57170 (`ACOES_DE_SAUDE`), de 2021 em diante.
+- Fixtures: `packages/importadores/fixtures/src/saude.ts` (`SAUDE`, um gerador por consulta, anos `ANOS_DA_SAUDE`). `popularCenario({ saude: {} })` grava todas; sem a chave, nenhuma; `{ saude: { fns_repasses: null } }` deixa a consulta sem coleta.
+- Dado pessoal: nenhum microdado no banco nem no git; nenhum corte com célula abaixo de 5; a lista de estabelecimentos do CNES não é publicada.

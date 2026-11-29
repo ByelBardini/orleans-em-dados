@@ -42,6 +42,7 @@ Leia o hub da área antes de abrir fonte. O driver do `/testar` indica qual (`le
 | Contratos    | [`contracts.md`](docs/context/contracts.md)       | dinheiro, exercício, rubrica, schemas e páginas       |
 | API          | [`api.md`](docs/context/api.md)                   | rotas, CSV, site servido (head, sitemap), apoio       |
 | Educação     | [`educacao.md`](docs/context/educacao.md)         | modelo, indicadores gravados, extratores, snapshots   |
+| Saúde        | [`saude.md`](docs/context/saude.md)               | modelo, vocabulário, fontes e consultas da Saúde      |
 | Dashboard    | [`web.md`](docs/context/web.md)                   | páginas, rotas, componentes, formatação, selos        |
 
 ## Testes
