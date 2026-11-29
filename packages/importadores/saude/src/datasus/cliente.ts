@@ -18,7 +18,8 @@ export class DatasusClienteHttp implements ClienteDatasus {
   readonly #tabnet: ClienteTabnet;
 
   constructor(transporte?: TransporteHttp, esperar?: Espera) {
-    this.#http = new ClienteHttp('DATASUS', transporte, esperar, { tentativas: 6 });
+    // O TabNet recusa conexão em rajadas (timeout de conexão várias vezes seguidas): 10 tentativas, até ~3 min de espera.
+    this.#http = new ClienteHttp('DATASUS', transporte, esperar, { tentativas: 10 });
     this.#tabnet = new ClienteTabnet(this.#http);
   }
 

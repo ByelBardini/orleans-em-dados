@@ -68,6 +68,26 @@ describe('ClienteHttp', () => {
     expect(espera.pedidos).toEqual([2000, 4000, 8000, 16000, 30000]);
   });
 
+  // Regressão: o "fetch failed" do Node escondia a causa e o endereço (carga do DATASUS em 29/11/2026).
+  it('erro de rede nas quatro tentativas falha citando a fonte, o código da causa e a URL sem a consulta', async () => {
+    const recusa = () =>
+      new TypeError('fetch failed', {
+        cause: Object.assign(new Error('Connect Timeout Error'), { code: 'UND_ERR_CONNECT_TIMEOUT' }),
+      });
+    const { cliente } = preparar([recusa(), recusa(), recusa(), recusa()]);
+
+    await expect(cliente.json('http://tabnet.datasus.gov.br/cgi/tabcgi.exe?sinasc/cnv/nvsc.def')).rejects.toThrow(
+      'SIOPS: sem conexão (UND_ERR_CONNECT_TIMEOUT) em http://tabnet.datasus.gov.br/cgi/tabcgi.exe',
+    );
+  });
+
+  it('tempo limite esgotado nas quatro tentativas falha citando o nome do erro', async () => {
+    const limite = () => new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+    const { cliente } = preparar([limite(), limite(), limite(), limite()]);
+
+    await expect(cliente.json('https://x/y?a=1')).rejects.toThrow('SIOPS: sem conexão (TimeoutError) em https://x/y');
+  });
+
   it('404 é definitivo, sem repetir', async () => {
     const { cliente, transporte } = preparar([falhaHttp(404)]);
 

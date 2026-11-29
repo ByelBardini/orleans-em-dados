@@ -51,7 +51,7 @@ export class ClienteHttp {
       try {
         r = await this.transporte(url, { ...init, signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
       } catch (err) {
-        if (tentativa >= maximo) throw err;
+        if (tentativa >= maximo) throw this.#semConexao(url, err);
         await aguardar(tentativa);
         continue;
       }
@@ -62,5 +62,12 @@ export class ClienteHttp {
       }
       throw new Error(`${this.fonte}: HTTP ${r.status} em ${url.split('?')[0]}`);
     }
+  }
+
+  /** O `fetch failed` do Node esconde a causa (`UND_ERR_CONNECT_TIMEOUT`, `ECONNRESET`) no `cause`. */
+  #semConexao(url: string, err: unknown): Error {
+    const e = err as { name?: string; cause?: { code?: string } };
+    const causa = e.cause?.code ?? e.name ?? 'erro de rede';
+    return new Error(`${this.fonte}: sem conexão (${causa}) em ${url.split('?')[0]}`, { cause: err });
   }
 }
