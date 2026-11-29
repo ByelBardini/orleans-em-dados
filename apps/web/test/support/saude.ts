@@ -2,8 +2,10 @@
 import {
   saudeCuidadoSchema,
   saudeDinheiroSchema,
+  saudeResumoSchema,
   type SaudeCuidado,
   type SaudeDinheiro,
+  type SaudeResumo,
 } from '@orleans-em-dados/contracts';
 
 const FONTE_DO_SIOPS = { nome: 'SIOPS, Demonstrativo da LRF (LC 141), 6º bimestre', url: 'https://siops.exemplo/lrf' };
@@ -242,4 +244,17 @@ export const cuidadoIndisponivel = (): SaudeCuidado =>
     leitos: null,
     internacoes: null,
     plano: null,
+  });
+
+export const resumo = (trocas: Partial<SaudeResumo> = {}): SaudeResumo =>
+  saudeResumoSchema.parse({
+    disponivel: true,
+    faltando: [],
+    minimo: { ano: 2025, percentual: 22.5, minimo: 15, conferencia: 'conferido' },
+    gasto: { ano: 2025, liquidado: 2420000, porMorador: 100, conferencia: 'conferido' },
+    deOndeVem: { ano: 2025, despesaTotal: 17500000, proprios: 10500000, percentualProprio: 60 },
+    preNatal: { ano: 2024, percentual: 80, consultas7: 272, nascidos: 340 },
+    mortalidade: { de: 2021, ate: 2025, taxa: 8.86, obitos: 14, nascidos: 1580, preliminar: true },
+    aps: { competencia: '2025-09', cobertura: 125, esf: 9 },
+    ...trocas,
   });

@@ -1,0 +1,26 @@
+{
+  "status": 200,
+  "tipo": "application/json; charset=utf-8",
+  "disposicao": null,
+  "corpo": {
+    "disponivel": true,
+    "faltando": [
+      "siops_demonstrativo",
+      "siconfi_saude",
+      "datasus_nascimentos",
+      "datasus_obitos_infantis",
+      "aps_cobertura"
+    ],
+    "minimo": null,
+    "gasto": {
+      "ano": 2025,
+      "liquidado": 0,
+      "porMorador": 0,
+      "conferencia": "diferenca"
+    },
+    "deOndeVem": null,
+    "preNatal": null,
+    "mortalidade": null,
+    "aps": null
+  }
+}

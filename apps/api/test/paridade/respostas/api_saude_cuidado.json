@@ -1,0 +1,22 @@
+{
+  "status": 200,
+  "tipo": "application/json; charset=utf-8",
+  "disposicao": null,
+  "corpo": {
+    "disponivel": false,
+    "faltando": [
+      "datasus_nascimentos",
+      "datasus_obitos_infantis",
+      "aps_cobertura",
+      "cnes_leitos",
+      "sih_internacoes",
+      "ans_beneficiarios"
+    ],
+    "nascimentos": null,
+    "mortalidade": null,
+    "aps": null,
+    "leitos": null,
+    "internacoes": null,
+    "plano": null
+  }
+}

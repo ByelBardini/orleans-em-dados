@@ -1,0 +1,6 @@
+{
+  "status": 200,
+  "tipo": "text/csv; charset=utf-8",
+  "disposicao": "attachment; filename=\"saude-cuidado.csv\"",
+  "corpo": "﻿Indicador;Lugar;Recorte;Ano;Valor;Unidade;Preliminar;Fonte\r\n"
+}

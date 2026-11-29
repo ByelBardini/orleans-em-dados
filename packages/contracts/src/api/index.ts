@@ -25,3 +25,4 @@ export * from './saude';
 export * from './saude/dinheiro';
 export * from './saude/discrepancias';
 export * from './saude/cuidado';
+export * from './saude/resumo';

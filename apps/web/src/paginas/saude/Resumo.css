@@ -1,0 +1,46 @@
+/* O Resumo da Saúde. O Vite junta tudo num CSS só: toda classe leva o prefixo `saude-resumo-`, e só tokens de
+   styles.css. */
+
+.saude-resumo-cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.saude-resumo-cartao {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  padding: 16px 0 12px;
+  border-top: 2px solid var(--tinta);
+}
+
+.saude-resumo-pergunta {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.saude-resumo-pergunta h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.saude-resumo-numero {
+  margin: 12px 0 4px;
+  color: var(--vermelho);
+  font-family: var(--mono);
+  font-size: 32px;
+}
+
+.saude-resumo-frase {
+  margin: 0 0 12px;
+  font-size: var(--edu-texto);
+  text-wrap: pretty;
+}
+
+.saude-resumo-pe {
+  margin: 0;
+  font-size: var(--edu-rotulo);
+}

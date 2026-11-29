@@ -1,12 +1,18 @@
 // As rotas do caderno de Saúde: uma entrada por aba, em `/api/saude/<aba>` e `.csv`. Sem coleta não é erro: sempre
 // `200`, e a aba diz o que falta. `/api/saude`, sozinho, é o healthcheck (modules/servico).
-import { saudeCuidadoSchema, saudeDinheiroSchema, saudeDiscrepanciasSchema } from '@orleans-em-dados/contracts';
+import {
+  saudeCuidadoSchema,
+  saudeDinheiroSchema,
+  saudeDiscrepanciasSchema,
+  saudeResumoSchema,
+} from '@orleans-em-dados/contracts';
 import type { FastifyInstance } from 'fastify';
 import type { z } from 'zod';
 import { responder, responderCsv } from '../../lib/borda';
 import { cuidado, linhasDoCuidado } from './cuidado.service';
 import { dinheiro, linhasDoDinheiro } from './dinheiro.service';
 import { discrepanciasDaSaude } from './discrepancias.service';
+import { linhasDoResumo, resumo } from './resumo.service';
 import { csvDeSaude, type LinhaDoCsvDeSaude } from './saude.comum';
 
 type Aba<T> = {
@@ -28,6 +34,7 @@ const aba =
 const ABAS = [
   aba({ nome: 'dinheiro', schema: saudeDinheiroSchema, carregar: dinheiro, linhasDoCsv: linhasDoDinheiro }),
   aba({ nome: 'cuidado', schema: saudeCuidadoSchema, carregar: cuidado, linhasDoCsv: linhasDoCuidado }),
+  aba({ nome: 'resumo', schema: saudeResumoSchema, carregar: resumo, linhasDoCsv: linhasDoResumo }),
 ];
 
 export async function rotasDoCadernoDeSaude(app: FastifyInstance) {
