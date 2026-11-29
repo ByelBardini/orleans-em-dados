@@ -1,6 +1,6 @@
 # AGENTS.md — Orleans em Dados
 
-Dashboard público, rastreável, com dados de receitas e despesas do município de Orleans/SC, coletados do Portal da Transparência Betha e conferidos contra o Farol TCE-SC, mais a despesa por função do SICONFI, os indicadores do IBGE e o caderno de Educação (INEP, SIOPE, MEC, IBGE, SICONFI). A especificação do produto e das fontes é `docs/ESPECIFICACAO_TECNICA.md`; a metodologia pública, `docs/METODOLOGIA.md`.
+Dashboard público, rastreável, com dados de receitas e despesas do município de Orleans/SC, coletados do Portal da Transparência Betha e conferidos contra o Farol TCE-SC, mais a despesa por função do SICONFI, os indicadores do IBGE, o caderno de Educação (INEP, SIOPE, MEC, IBGE, SICONFI) e o caderno de Saúde (SIOPS, DATASUS, relatório da APS, FNS, ANS, SICONFI). A especificação do produto e das fontes é `docs/ESPECIFICACAO_TECNICA.md`; a metodologia pública, `docs/METODOLOGIA.md`.
 
 ## Stack
 
@@ -16,7 +16,7 @@ Dashboard público, rastreável, com dados de receitas e despesas do município 
 
 - `packages/db/` — esquema Drizzle, migrações (`drizzle/`), conexão e a conferência Betha × TCE-SC.
 - `packages/contracts/` — valores do domínio, schemas Zod compartilhados e o catálogo das páginas (`paginas.ts`: caminho, título, descrição e fontes de cada uma).
-- `packages/importadores/nucleo`, `betha/`, `tcesc/`, `ibge/`, `siconfi/`, `educacao/` — contrato e executor dos importadores, e um importador por fonte. `educacao/` traz INEP, SIOPE e MEC, os extratores e a guarda de dados pessoais; não tem agenda.
+- `packages/importadores/nucleo`, `betha/`, `tcesc/`, `ibge/`, `siconfi/`, `educacao/` — contrato e executor dos importadores, e um importador por fonte. `educacao/` traz INEP, SIOPE e MEC, os extratores e a guarda de dados pessoais; não tem agenda. `saude/` traz SIOPS, DATASUS (TabNet e relatório da APS), FNS e ANS, um importador por fonte, com o cliente HTTP, o leitor do TabNet e o de tabela HTML comuns.
 - `apps/worker/` — agendador (pg-boss) e CLI dos importadores.
 - `apps/api/src/` — API REST que lê só as coletas publicadas.
 - `apps/web/src/` — dashboard.
@@ -57,7 +57,7 @@ Leia o hub da área antes de abrir fonte. O driver do `/testar` indica qual (`le
 ## Comandos
 
 - `pnpm db:subir`, `pnpm db:migrar`, `pnpm db:exemplos`, `pnpm dev` (API em 3000, web em 5173). Em produção, `WEB_DIST` faz a API servir o build do web; `SITE_URL` (endereço público: canonical, prévia das redes, sitemap), `GOOGLE_SITE_VERIFICATION` (opcional), `CLOUDFLARE_ANALYTICS_TOKEN` (opcional: o contador de acessos do Cloudflare Web Analytics, sem cookie) e `PIX_CHAVE`, `PIX_NOME`, `PIX_CIDADE` (o Pix da página Apoiar; sem a chave, ela não existe) são do serviço `site`; o worker lê `ANOS_DE_HISTORICO` e `HISTORICO_PAUSA_MS`.
-- `pnpm importar <betha|tcesc|ibge|siconfi> --ano 2025 [--consulta <chave>] [--json]`, `pnpm importar --arquivo <snapshot.json>`, `pnpm conferir --ano 2025`, `pnpm worker`.
+- `pnpm importar <betha|tcesc|ibge|siconfi|siops|datasus|fns|ans> --ano 2025 [--consulta <chave>] [--json]`, `pnpm importar --arquivo <snapshot.json>`, `pnpm conferir --ano 2025`, `pnpm worker`.
 - `pnpm extrair educacao <inep|siope|enem|superior> --origem <pasta> [--de-extratos] [--destino <pasta>]`, `pnpm extrair educacao mec`, `pnpm extrair educacao varrer --origem <pasta>`: geram os snapshots em `docs/educacao/snapshots/`, sem banco; `varrer` procura dados pessoais neles e tem de dizer 0 achados. A carga é `pnpm importar --arquivo`.
 - Argumento vai direto depois do script: `pnpm importar betha --ano 2025`. O pnpm repassa `--` literalmente e o `parseArgs` da CLI trataria o resto como posicional.
 
