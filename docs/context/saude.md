@@ -37,7 +37,7 @@ O relatório da APS (`relatorioaps.saude.gov.br`) não é DATASUS, mas é do Min
 
 ## Pacote `packages/importadores/saude/` (`@orleans-em-dados/importador-saude`)
 
-- `src/http.ts` — `ClienteHttp(fonte, transporte?, esperar?)`: `postarFormulario(url, corpo)` (resposta em latin1), `json(url)`, `textoLatin1(url)`. Repete 429, 5xx e erro de rede até 4 tentativas (2 s, 4 s, 8 s).
+- `src/http.ts` — `ClienteHttp(fonte, transporte?, esperar?)`: `postarFormulario(url, corpo)` (resposta em latin1), `json(url)`, `textoLatin1(url)`. Repete 429, 5xx e erro de rede até 4 tentativas (2 s, 4 s, 8 s; o máximo é `{ tentativas }`, a espera para em 30 s). Erro de rede esgotado sai como `<FONTE>: sem conexão (<causa>) em <url sem a consulta>`, com o `code` do `cause` do Node (`UND_ERR_CONNECT_TIMEOUT`) ou o nome do erro (`TimeoutError`); o `fetch failed` puro escondia os dois.
 - `src/tabnet.ts` — `ClienteTabnet(http).consultar(url, campos)` (POST com `formato=prn`), `lerTabnet(html)` → `{ cabecalho, linhas: { rotulo, valores }[], filtros, finaisAte }`, `ehPreliminar(tabela, ano)`, `numeroDoTabnet(celula, { tracoEhZero })`, `corpoLatin1(campos)`.
 - `src/html.ts` — `linhasDaTabela(html)` (textos das células de cada `<tr>`), `textoLimpo`, `decodificarEntidades` (entidades do latin1 e numéricas).
 - `test/support/http.ts` — `TransporteHttpFake` (guarda url, método, corpo e content-type), `EsperaFake`, `respostaLatin1`, `respostaJson`, `falhaHttp`. `test/support/tabnet.ts` — `paginaTabnet({ cabecalho, linhas, total, filtros, notas, legendaDoTraco })`, no formato da página real, com números fictícios.
@@ -58,7 +58,7 @@ O relatório da APS (`relatorioaps.saude.gov.br`) não é DATASUS, mas é do Min
 
 ## DATASUS (`src/datasus/`)
 
-- `cliente.ts` — `DatasusClienteHttp`: `formulario(def)` (GET do `.def`) e `consultar(def, campos)` (TabNet `prn`), 6 tentativas. Porta `ClienteDatasus`; fake em `test/support/datasus.ts` (`ClienteDatasusFake(formularios, tabela)`, `formularioTabnet`, `tabelaDeAnos`, `campo`, `filtroDoPedido`).
+- `cliente.ts` — `DatasusClienteHttp`: `formulario(def)` (GET do `.def`) e `consultar(def, campos)` (TabNet `prn`), 10 tentativas: o TabNet recusa conexão em rajadas (timeout de conexão várias vezes seguidas no mesmo pedido), e 6 não bastaram na carga de 29/11/2026. Porta `ClienteDatasus`; fake em `test/support/datasus.ts` (`ClienteDatasusFake(formularios, tabela)`, `formularioTabnet`, `tabelaDeAnos`, `campo`, `filtroDoPedido`).
 - `quadros.ts` — o motor: `lerFormulario(html)` (arquivos e filtros `S…`), `camposDoQuadro`, `coletarDoTabnet(cliente, declaracao)`, `normalizarDoTabnet`, `validarQuadros` (as partes de cada quadro fecham com o total do lugar e do ano), `slug`, `LUGARES_DO_DATASUS`. Uma consulta é uma `DeclaracaoDoTabnet`: bases por escopo (`estado`, `brasil`), linha (o tempo), incremento, quadros (`coluna` → prefixo do recorte), indicador, unidade, `primeiroAno`, `temPreliminar`.
 - Lugares: Orleans pelo filtro `SMunicípio=176`, a região por `SRegião_de_Saúde_(CIR)=15`, SC sem filtro (as bases `…sc` são do estado), o Brasil noutra base (`…uf`). O rótulo do filtro na resposta tem de começar por `421170 ` ou `42015 `. Lugar sem linha fica de fora.
 - Pede `zeradas=exibirlz` (o ano sem evento vem com zero), e só as linhas dos anos dos arquivos pedidos entram: com `zeradas`, o TabNet devolve todos os anos do domínio, desde 1981.
