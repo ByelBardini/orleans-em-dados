@@ -1,5 +1,10 @@
 // Respostas do caderno de Saúde com valores escritos à mão, passando pelo schema da API.
-import { saudeDinheiroSchema, type SaudeDinheiro } from '@orleans-em-dados/contracts';
+import {
+  saudeCuidadoSchema,
+  saudeDinheiroSchema,
+  type SaudeCuidado,
+  type SaudeDinheiro,
+} from '@orleans-em-dados/contracts';
 
 const FONTE_DO_SIOPS = { nome: 'SIOPS, Demonstrativo da LRF (LC 141), 6º bimestre', url: 'https://siops.exemplo/lrf' };
 const FONTE_DO_RREO = { nome: 'SICONFI, RREO Anexo 14', url: 'https://siconfi.exemplo/rreo' };
@@ -146,4 +151,95 @@ export const dinheiroIndisponivel = (): SaudeDinheiro =>
     indicadores: null,
     fns: null,
     acoes: null,
+  });
+
+// A aba Cuidado: Orleans, a Região Carbonífera, SC e o Brasil, com valores escritos à mão.
+const lugares = (
+  orleans: number | null,
+  regiao: number | null,
+  santaCatarina: number | null,
+  brasil: number | null,
+) => ({
+  orleans,
+  regiao,
+  santaCatarina,
+  brasil,
+});
+const FONTE_DO_SINASC = { nome: 'DATASUS, SINASC, por residência da mãe', url: 'https://datasus.exemplo/sinasc' };
+const FONTE_DO_SIM = { nome: 'DATASUS, SIM e SINASC, por residência', url: 'https://datasus.exemplo/sim' };
+
+const anoDosNascimentos = (ano: number, preliminar = false) => ({
+  ano,
+  preliminar,
+  nascidos: lugares(340, 5400, 94000, 2300000),
+  consultas7: lugares(80, 82, 84, 75),
+  cesareas: lugares(60, 58, 57, 56),
+  maesAdolescentes: lugares(10, 11, 12, 13),
+  baixoPeso: lugares(10, 9, 9, 8),
+  deOrleans: { consultas7: 272, cesareas: 204, maesAdolescentes: 34, baixoPeso: 34 },
+});
+
+export const cuidado = (trocas: Partial<SaudeCuidado> = {}): SaudeCuidado =>
+  saudeCuidadoSchema.parse({
+    disponivel: true,
+    faltando: [],
+    nascimentos: { fonte: FONTE_DO_SINASC, anos: [anoDosNascimentos(2024), anoDosNascimentos(2025, true)] },
+    mortalidade: {
+      fonte: FONTE_DO_SIM,
+      janela: { de: 2021, ate: 2025, obitos: 14, nascidos: 1580, taxa: 8.86, preliminar: true },
+      janelaPorLugar: lugares(8.86, 8.53, 10.1, 12.4),
+      anos: [
+        { ano: 2021, obitos: 2, nascidos: 310, taxa: 6.45, preliminar: false },
+        { ano: 2022, obitos: 4, nascidos: 320, taxa: 12.5, preliminar: false },
+        { ano: 2023, obitos: 1, nascidos: 330, taxa: 3.03, preliminar: false },
+        { ano: 2024, obitos: 5, nascidos: 340, taxa: 14.71, preliminar: false },
+        { ano: 2025, obitos: 2, nascidos: 280, taxa: 7.14, preliminar: true },
+      ],
+      ibge: { ano: 2024, taxa: 14.71 },
+      difereDoIbge: false,
+    },
+    aps: {
+      fonte: { nome: 'Relatório da APS, Ministério da Saúde', url: 'https://aps.exemplo' },
+      competencia: '2025-09',
+      cobertura: lugares(125, null, 110, 98),
+      capacidade: 30000,
+      populacao: 24000,
+      esf: 9,
+      eap: 0,
+      serie: [
+        { competencia: '2024-12', cobertura: 120.5 },
+        { competencia: '2025-09', cobertura: 125 },
+      ],
+    },
+    leitos: {
+      fonte: { nome: 'DATASUS, CNES', url: 'https://datasus.exemplo/cnes' },
+      competencia: '2025-10',
+      existentes: lugares(52, 900, 20000, null),
+      sus: lugares(31, 600, 15000, null),
+    },
+    internacoes: {
+      fonte: { nome: 'DATASUS, SIH, internações de residentes', url: 'https://datasus.exemplo/sih' },
+      anos: [{ ano: 2025, internacoes: lugares(2420, 40000, 500000, null), porMilMoradores: 100, populacao: 24200 }],
+    },
+    plano: {
+      fonte: { nome: 'ANS, beneficiários por município', url: 'https://ans.exemplo' },
+      ano: 2026,
+      assistenciaMedica: 4880,
+      odontologico: 400,
+      populacao: 24400,
+      percentual: 20,
+    },
+    ...trocas,
+  });
+
+export const cuidadoIndisponivel = (): SaudeCuidado =>
+  cuidado({
+    disponivel: false,
+    faltando: ['datasus_nascimentos'],
+    nascimentos: null,
+    mortalidade: null,
+    aps: null,
+    leitos: null,
+    internacoes: null,
+    plano: null,
   });

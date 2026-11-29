@@ -1,7 +1,7 @@
 // Contas e frases do caderno de Saúde, sem DOM. A tela só formata e desenha.
-import type { SaudeDinheiro } from '@orleans-em-dados/contracts';
-import { formatarMeta } from './educacao';
-import { moeda } from './format';
+import type { SaudeCuidado, SaudeDinheiro } from '@orleans-em-dados/contracts';
+import { formatarMeta, formatarValor } from './educacao';
+import { moeda, numero } from './format';
 import { seloPorAnos, type DadosDoSelo } from './selos';
 
 export type AnoDoIndiceDaSaude = NonNullable<SaudeDinheiro['indice']>['anos'][number];
@@ -27,3 +27,11 @@ export function seloDoIndice(anos: readonly AnoDoIndiceDaSaude[]): DadosDoSelo {
 /** Os anos em que o SIOPS e o SICONFI registram valores diferentes. */
 export const anosComDiferenca = (anos: readonly AnoDoIndiceDaSaude[]) =>
   anos.filter((a) => a.conferencia === 'diferenca').map((a) => a.ano);
+
+export type JanelaDaMortalidade = NonNullable<NonNullable<SaudeCuidado['mortalidade']>['janela']>;
+
+/** A frase da mortalidade em 5 anos: o número absoluto ao lado da taxa. */
+export const fraseDaJanela = ({ de, ate, obitos, nascidos, taxa }: JanelaDaMortalidade) =>
+  `Entre ${de} e ${ate}, ${numero(obitos)} ${obitos === 1 ? 'óbito' : 'óbitos'} de menores de 1 ano em ${numero(nascidos)} nascidos vivos: ${taxa === null ? 'sem taxa' : `${formatarValor(taxa, 'indice', 2)} por mil nascidos`}.`;
+
+export const AVISO_DE_PRELIMINAR = 'dado preliminar, pode mudar quando o Ministério da Saúde fechar o ano';

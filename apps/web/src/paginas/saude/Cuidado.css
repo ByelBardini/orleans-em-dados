@@ -1,0 +1,72 @@
+/* A aba Cuidado da Saúde. O Vite junta tudo num CSS só: toda classe leva o prefixo `saude-cuidado-`, e só tokens de
+   styles.css. */
+
+.saude-cuidado-csv {
+  margin: 16px 0 0;
+}
+
+.saude-cuidado-frase {
+  max-width: 720px;
+  margin: 0 0 12px;
+  font-size: 17px;
+  text-wrap: pretty;
+}
+
+.saude-cuidado-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px 24px;
+}
+
+.saude-cuidado-tabela {
+  width: 100%;
+  max-width: 520px;
+  border-collapse: collapse;
+  font-size: var(--edu-texto);
+}
+
+.saude-cuidado-tabela caption {
+  margin-bottom: 6px;
+  text-align: left;
+  font-weight: 600;
+}
+
+.saude-cuidado-tabela th,
+.saude-cuidado-tabela td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--linha);
+  text-align: left;
+}
+
+.saude-cuidado-tabela td {
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
+/* Orleans em destaque pela fonte, nunca só pela cor. */
+.saude-cuidado-orleans th,
+.saude-cuidado-orleans td {
+  font-weight: 700;
+}
+
+.saude-cuidado-absoluto {
+  margin: 4px 0 0;
+  color: var(--apagado);
+  font-family: var(--mono);
+  font-size: var(--edu-rotulo);
+}
+
+.saude-cuidado-preliminar {
+  max-width: 720px;
+  margin: 12px 0 0;
+  padding: 6px 12px;
+  border-left: 2px solid var(--apagado);
+  font-size: var(--edu-texto);
+}
+
+@media (max-width: 480px) {
+  .saude-cuidado-tabela th,
+  .saude-cuidado-tabela td {
+    padding: 6px 4px;
+  }
+}

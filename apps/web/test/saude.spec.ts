@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anosComDiferenca, fraseDoMinimo, seloDoIndice } from '../src/saude';
+import { anosComDiferenca, fraseDaJanela, fraseDoMinimo, seloDoIndice } from '../src/saude';
 import { anoDoIndice } from './support/saude';
 
 describe('fraseDoMinimo', () => {
@@ -48,5 +48,19 @@ describe('anosComDiferenca', () => {
         anoDoIndice(2025, { conferencia: 'diferenca' }),
       ]),
     ).toEqual([2023, 2025]);
+  });
+});
+
+describe('fraseDaJanela', () => {
+  it('diz os anos, os óbitos e os nascidos, e a taxa por mil com duas casas', () => {
+    expect(fraseDaJanela({ de: 2021, ate: 2025, obitos: 14, nascidos: 1580, taxa: 8.86, preliminar: false })).toBe(
+      'Entre 2021 e 2025, 14 óbitos de menores de 1 ano em 1.580 nascidos vivos: 8,86 por mil nascidos.',
+    );
+  });
+
+  it('um óbito no singular', () => {
+    expect(fraseDaJanela({ de: 2021, ate: 2025, obitos: 1, nascidos: 1500, taxa: 0.67, preliminar: false })).toContain(
+      '1 óbito de menores',
+    );
   });
 });
