@@ -1358,22 +1358,39 @@ export type EtapaDoGasto = {
   /** Quem registra mais; nulo quando as fontes são iguais. */
   maior: 'dca' | 'betha' | null;
 };
-export type ConferenciaDoGastoEducacao =
+export type ConferenciaDoGasto =
   | { ano: number; estado: 'sem_dca' | 'sem_betha' }
   | { ano: number; estado: 'conferido' | 'diferenca'; etapas: EtapaDoGasto[] };
+export type ConferenciaDoGastoEducacao = ConferenciaDoGasto;
+export type ConferenciaDoGastoSaude = ConferenciaDoGasto;
 
-export function compararGastoEducacao(
+// Gasto com saúde: função 10 da DCA × as ações do Fundo Municipal de Saúde na Betha 57170, pelo nome.
+// A 57170 só publica o FMS de 2021 em diante: antes, a coleta não tem nenhuma ação da lista.
+export const ACOES_DE_SAUDE = [
+  'Manutenção da Secretaria de Saúde',
+  'Manutenção dos Programas da Saúde - Estado',
+  'Manutenção do Bloco de Atenção Básica',
+  'Manutenção do Bloco de Atenção Média e Alta Complexidade Ambulatorial',
+  'Manutenção do Bloco da Vigilância em Saúde',
+  'Manutenção do Bloco de Assistência Farmacêutica',
+  'Aquisição de Terreno, Construção, Ampliação e Reforma de Unidades de Saúde',
+  'Aquisição de Veículo - Saúde',
+] as const;
+
+/** Uma função da DCA contra a soma das ações da Betha, nas três etapas e em centavos. `area` só entra no erro. */
+export function compararGastoDaFuncao(
   ano: number,
   dca: readonly SomaDoGasto[],
   betha: readonly SomaDoGasto[],
-): ConferenciaDoGastoEducacao {
+  area: string,
+): ConferenciaDoGasto {
   if (!dca.length) return { ano, estado: 'sem_dca' };
   if (!betha.length) return { ano, estado: 'sem_betha' };
 
   const etapas = ETAPAS_DA_FUNCAO.map((etapa): EtapaDoGasto => {
     const daDca = dca.find((s) => s.etapa === etapa);
     const daBetha = betha.find((s) => s.etapa === etapa);
-    if (!daDca || !daBetha) throw new Error(`Conferência do gasto com educação de ${ano}: falta a etapa ${etapa}`);
+    if (!daDca || !daBetha) throw new Error(`Conferência do gasto com ${area} de ${ano}: falta a etapa ${etapa}`);
     const diferenca = centavos(daDca.valor) - centavos(daBetha.valor);
     return {
       etapa,
@@ -1384,4 +1401,48 @@ export function compararGastoEducacao(
     };
   });
   return { ano, estado: etapas.every((e) => e.maior === null) ? 'conferido' : 'diferenca', etapas };
+}
+
+export const compararGastoEducacao = (ano: number, dca: readonly SomaDoGasto[], betha: readonly SomaDoGasto[]) =>
+  compararGastoDaFuncao(ano, dca, betha, 'educação');
+
+export const compararGastoSaude = (ano: number, dca: readonly SomaDoGasto[], betha: readonly SomaDoGasto[]) =>
+  compararGastoDaFuncao(ano, dca, betha, 'saúde');
+
+// Índice de saúde: o aplicado e o percentual do SIOPS (fonte preferida) × o RREO Anexo 14 do SICONFI.
+export type IndiceDaFonte = { valor: number; percentual: number };
+export type ConferenciaDoIndiceSaude =
+  | { ano: number; estado: 'sem_siops'; siops: null; siconfi: IndiceDaFonte | null; diferenca: null }
+  | { ano: number; estado: 'sem_siconfi'; siops: IndiceDaFonte; siconfi: null; diferenca: null }
+  | {
+      ano: number;
+      estado: 'conferido' | 'diferenca';
+      siops: IndiceDaFonte;
+      siconfi: IndiceDaFonte;
+      /** SIOPS − SICONFI. */
+      diferenca: IndiceDaFonte;
+    };
+
+// O demonstrativo do SIOPS trunca o percentual (22,63 em 2024) e o Anexo 14 arredonda (22,64): com o mesmo
+// valor aplicado, a diferença de até 0,01 ponto é do arredondamento, não do dado.
+const TOLERANCIA_DO_PERCENTUAL = 1; // em centésimos de ponto
+
+/** Confere quando o valor aplicado é igual ao centavo e o percentual fica a até 0,01 ponto. */
+export function compararIndiceSaude(
+  ano: number,
+  siops: IndiceDaFonte | null,
+  siconfi: IndiceDaFonte | null,
+): ConferenciaDoIndiceSaude {
+  if (!siops) return { ano, estado: 'sem_siops', siops: null, siconfi, diferenca: null };
+  if (!siconfi) return { ano, estado: 'sem_siconfi', siops, siconfi: null, diferenca: null };
+  const valor = centavos(siops.valor) - centavos(siconfi.valor);
+  const percentual = centavos(siops.percentual) - centavos(siconfi.percentual);
+  const confere = valor === 0 && Math.abs(percentual) <= TOLERANCIA_DO_PERCENTUAL;
+  return {
+    ano,
+    estado: confere ? 'conferido' : 'diferenca',
+    siops,
+    siconfi,
+    diferenca: { valor: valor / 100, percentual: percentual / 100 },
+  };
 }

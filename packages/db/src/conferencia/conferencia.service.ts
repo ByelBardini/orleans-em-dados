@@ -3,6 +3,8 @@
 import {
   compararFuncoes,
   compararGastoEducacao,
+  compararGastoSaude,
+  compararIndiceSaude,
   discrepanciasDeEmpenhos,
   ehParcial,
   montarConferencia,
@@ -22,6 +24,9 @@ import {
   lerEmpenhosParaClassificar,
   lerGastoEducacaoNaBetha,
   lerGastoEducacaoNaDca,
+  lerGastoSaudeNaBetha,
+  lerGastoSaudeNaDca,
+  lerIndiceSaude,
   lerLimites,
   lerReceitaConferida,
   lerSomasDaDca,
@@ -34,7 +39,11 @@ export type {
   ComparacaoDaEtapa,
   ComparacaoDeFuncoes,
   ConferenciaDeFuncoes,
+  ConferenciaDoGasto,
   ConferenciaDoGastoEducacao,
+  ConferenciaDoGastoSaude,
+  ConferenciaDoIndiceSaude,
+  IndiceDaFonte,
   DespesaConferida,
   Discrepancia,
   EmpenhoConferido,
@@ -42,7 +51,7 @@ export type {
   LinhaNaturezaConferida,
   TipoDiscrepancia,
 } from './conferencia.bo';
-export { ACOES_DE_EDUCACAO } from './conferencia.bo';
+export { ACOES_DE_EDUCACAO, ACOES_DE_SAUDE } from './conferencia.bo';
 export type { DiscrepanciaConferida, SituacaoDaDiscrepancia } from './conferencias-manuais';
 
 export async function conferencia(ano: number, agora = new Date()) {
@@ -71,6 +80,18 @@ export async function conferirFuncoes(ano: number) {
 export async function conferirGastoEducacao(ano: number) {
   const [dca, betha] = await Promise.all([lerGastoEducacaoNaDca(ano), lerGastoEducacaoNaBetha(ano)]);
   return compararGastoEducacao(ano, dca, betha);
+}
+
+/** A função 10 da DCA contra a soma das ações do Fundo Municipal de Saúde na Betha 57170, nas três etapas. */
+export async function conferirGastoSaude(ano: number) {
+  const [dca, betha] = await Promise.all([lerGastoSaudeNaDca(ano), lerGastoSaudeNaBetha(ano)]);
+  return compararGastoSaude(ano, dca, betha);
+}
+
+/** O índice de 15% do SIOPS contra o RREO Anexo 14 do SICONFI: valor aplicado e percentual. */
+export async function conferirIndiceSaude(ano: number) {
+  const { siops, siconfi } = await lerIndiceSaude(ano);
+  return compararIndiceSaude(ano, siops, siconfi);
 }
 
 const faltandoEm = (necessarias: readonly string[], coletas: readonly { chave: string }[]) =>
