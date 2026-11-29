@@ -1,0 +1,48 @@
+{
+  "status": 200,
+  "tipo": "application/json; charset=utf-8",
+  "disposicao": null,
+  "corpo": {
+    "disponivel": true,
+    "faltando": [
+      "siops_demonstrativo",
+      "siconfi_saude"
+    ],
+    "grupos": [
+      {
+        "id": "gasto",
+        "rotulo": "Função 10: SICONFI × Portal da Transparência",
+        "explicacao": "A função 10 da DCA e a soma das ações do Fundo Municipal de Saúde no Portal da Transparência (consulta 57170), em cada etapa. As etapas não se somam.",
+        "fonteA": {
+          "coluna": "SICONFI",
+          "lado": "no SICONFI",
+          "nome": "SICONFI, DCA Anexo I-E",
+          "url": "https://siconfi.tesouro.gov.br/siconfi/pages/public/consulta_finbra/finbra_list.jsf"
+        },
+        "fonteB": {
+          "coluna": "Portal da Transparência",
+          "lado": "no Portal da Transparência",
+          "nome": "Portal da Transparência, consulta 57170",
+          "url": "https://transparencia.betha.cloud/#/mJRAZlfGu2RI9KNBWj49aw==/consulta/57170"
+        },
+        "casos": [
+          {
+            "ano": 2025,
+            "item": "Empenhado",
+            "a": {
+              "valor": 15000,
+              "percentual": null
+            },
+            "b": {
+              "valor": 0,
+              "percentual": null
+            },
+            "diferenca": 15000,
+            "maior": "a",
+            "nota": null
+          }
+        ]
+      }
+    ]
+  }
+}

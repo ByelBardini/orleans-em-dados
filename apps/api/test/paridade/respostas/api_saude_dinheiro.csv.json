@@ -1,0 +1,6 @@
+{
+  "status": 200,
+  "tipo": "text/csv; charset=utf-8",
+  "disposicao": "attachment; filename=\"saude-dinheiro.csv\"",
+  "corpo": "﻿Indicador;Lugar;Recorte;Ano;Valor;Unidade;Preliminar;Fonte\r\ngasto_saude_empenhado;Orleans;;2025;15000;R$;;SICONFI, DCA Anexo I-E, função 10, valor liquidado\r\ngasto_saude;Orleans;;2025;0;R$;;SICONFI, DCA Anexo I-E, função 10, valor liquidado\r\ngasto_saude_pago;Orleans;;2025;0;R$;;SICONFI, DCA Anexo I-E, função 10, valor liquidado\r\ngasto_saude_por_morador;Orleans;;2025;0;R$;;SICONFI, DCA Anexo I-E, função 10, valor liquidado\r\ngasto_saude_participacao;Orleans;;2025;0;%;;SICONFI, DCA Anexo I-E, função 10, valor liquidado\r\ngasto_saude_por_subfuncao;Orleans;10,301;2025;0;R$;;SICONFI, DCA Anexo I-E, função 10, valor liquidado\r\ngasto_saude_por_subfuncao_percentual;Orleans;10,301;2025;;%;;SICONFI, DCA Anexo I-E, função 10, valor liquidado\r\n"
+}

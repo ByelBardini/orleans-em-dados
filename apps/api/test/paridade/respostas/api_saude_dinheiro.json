@@ -1,0 +1,53 @@
+{
+  "status": 200,
+  "tipo": "application/json; charset=utf-8",
+  "disposicao": null,
+  "corpo": {
+    "disponivel": true,
+    "faltando": [
+      "siops_demonstrativo",
+      "siconfi_saude",
+      "siops_indicadores",
+      "fns_repasses"
+    ],
+    "valores": "nominais",
+    "inflacao": null,
+    "indice": null,
+    "gasto": {
+      "fonte": {
+        "nome": "SICONFI, DCA Anexo I-E, função 10, valor liquidado",
+        "url": "https://siconfi.tesouro.gov.br/siconfi/pages/public/consulta_finbra/finbra_list.jsf"
+      },
+      "anos": [
+        {
+          "ano": 2025,
+          "empenhado": 15000,
+          "liquidado": 0,
+          "pago": 0,
+          "conferencia": "diferenca",
+          "divisor": {
+            "ano": 2025,
+            "populacao": 24200,
+            "tipo": "estimativa"
+          },
+          "porMorador": 0,
+          "corrigido": null,
+          "participacao": 0,
+          "subfuncoes": [
+            {
+              "codigo": "10.301",
+              "nome": "Atenção Básica",
+              "liquidado": 0,
+              "percentual": null
+            }
+          ]
+        }
+      ],
+      "crescimentoReal": null
+    },
+    "deOndeVem": null,
+    "indicadores": null,
+    "fns": null,
+    "acoes": null
+  }
+}
