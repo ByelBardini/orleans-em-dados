@@ -65,8 +65,10 @@ describe('catálogo das fontes novas', () => {
       { id: 900106, fonte_id: 'ibge', chave: 'ibge_educacao_comparacao' },
       { id: 900107, fonte_id: 'ibge', chave: 'ibge_rede_escolar' },
       { id: 900108, fonte_id: 'ibge', chave: 'ibge_ipca' },
+      { id: 900109, fonte_id: 'ibge', chave: 'ibge_saude' },
       { id: 900201, fonte_id: 'siconfi', chave: 'siconfi_funcoes' },
       { id: 900202, fonte_id: 'siconfi', chave: 'siconfi_indices' },
+      { id: 900203, fonte_id: 'siconfi', chave: 'siconfi_saude' },
     ]);
   });
 });

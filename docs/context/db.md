@@ -13,7 +13,7 @@ Esquema PostgreSQL, migrações e conexão. Vive em `packages/db/` (pacote `@orl
 
 ## Contrato (tabelas)
 
-- `fontes`, `consultas` — catálogo. `consultas.id` é o id da consulta Betha (`57153`, `57140`, `57170`) ou um id interno: `9000xx` TCE-SC (o UUID do app Qlik fica em `identificador_externo`), `9001xx` IBGE, `9002xx` SICONFI, `9003xx` INEP, `9004xx` SIOPE, `900501` MEC. `consultas.chave` (`receitas`, `empenhos`, `despesas`, `tcesc_receitas`, `tcesc_empenhos`, `ibge_populacao`, `ibge_censo`, `ibge_pib`, `siconfi_funcoes`) é como o código se refere a cada uma. `fontes.id` é igual ao id do importador (`importacoes.dao.ts` depende disso).
+- `fontes`, `consultas` — catálogo. `consultas.id` é o id da consulta Betha (`57153`, `57140`, `57170`) ou um id interno: `9000xx` TCE-SC (o UUID do app Qlik fica em `identificador_externo`), `9001xx` IBGE, `9002xx` SICONFI, `9003xx` INEP, `9004xx` SIOPE, `900501` MEC, `9006xx` SIOPS, `9007xx` DATASUS (TabNet e relatório da APS), `900801` FNS, `900901` ANS. `consultas.chave` (`receitas`, `empenhos`, `despesas`, `tcesc_receitas`, `tcesc_empenhos`, `ibge_populacao`, `ibge_censo`, `ibge_pib`, `siconfi_funcoes`) é como o código se refere a cada uma. `fontes.id` é igual ao id do importador (`importacoes.dao.ts` depende disso).
 - `entidades` — chave `codigo_betha` (segmento do meio do id Betha: `728` Prefeitura, `319` FMS, `2473` SAMAE, `320` Fundação Ambiental), com `status_mapeamento` `inferido`/`confirmado`.
 - `unidades_tce` — UG do TCE-SC → `entidade_betha`; a Câmara (`1864`) não tem entidade Betha.
 - `coletas` — uma por execução de coleta (consulta × ano), com `status` `totalizador_conciliado` | `rejeitado` | `exemplo`, contagens, `erros` e `hash_payload`.
@@ -25,6 +25,7 @@ Esquema PostgreSQL, migrações e conexão. Vive em `packages/db/` (pacote `@orl
 - `coletas.ano` é o exercício, salvo no IBGE, em que é o ano da coleta: o lote traz a série inteira, o `periodo` de cada linha é o ano de referência e a API lê o lote publicado de maior ano.
 - `ibge_valores` — `localidade` é o código do IBGE (`4211702` Orleans, `42` Santa Catarina, `1` Brasil). `valor` `NUMERIC(18,3)` (contagem, área, mil reais), `NULL` quando o SIDRA traz símbolo, guardado em `simbolo`. `categoria` vazia quando a tabela não tem classificação.
 - `educacao_valores`, `educacao_financas` — o caderno de Educação, migrações `0004` e `0005`; modelo e indicadores em [educacao.md](educacao.md).
+- `saude_valores`, `saude_financas` — o caderno de Saúde, migração `0009` (com as views e o catálogo das fontes `siops`, `datasus`, `fns`, `ans`); modelo em [saude.md](saude.md).
 - `0006_ipca` só registra a consulta `ibge_ipca` (900108), gravada em `ibge_valores`.
 - `0008_nome_da_fonte` troca o nome da fonte `betha` para `Portal da Transparência — Orleans/SC`: é o que o rodapé "Fonte: ..." mostra. O id `betha` fica.
 - `receitas.natureza` e `receitas.deducao` (`0007`) — colunas geradas (`generatedAlwaysAs`, `STORED`) da `rubrica`: rubrica de 15 dígitos com `4`/`9` na frente (a Betha até 2019) perde a classe, e `9` é dedução; o resto sai igual, com `deducao = false`. Valem para coleta já gravada, sem recoleta; `rubrica` segue como a fonte publica. Escrita direta é recusada. Índice `(coleta_id, natureza)`.
