@@ -26,7 +26,7 @@ export class SiopsClienteHttp implements ClienteSiops {
   readonly #tabnet: ClienteTabnet;
 
   constructor(transporte?: TransporteHttp, esperar?: Espera) {
-    this.#http = new ClienteHttp('SIOPS', transporte, esperar);
+    this.#http = new ClienteHttp('SIOPS', transporte, esperar, { tentativas: 6 });
     this.#tabnet = new ClienteTabnet(this.#http);
   }
 

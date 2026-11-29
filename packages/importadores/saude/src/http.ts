@@ -8,7 +8,8 @@ export type Espera = (ms: number) => Promise<void>;
 
 export const esperarDeVerdade: Espera = (ms) => new Promise<void>((r) => setTimeout(r, ms));
 
-const MAX_TENTATIVAS = 4;
+const TENTATIVAS_PADRAO = 4;
+const ESPERA_MAXIMA_MS = 30_000;
 const TEMPO_LIMITE_MS = 120_000;
 
 export class ClienteHttp {
@@ -17,6 +18,8 @@ export class ClienteHttp {
     private readonly fonte: string,
     private readonly transporte: TransporteHttp = fetch,
     private readonly esperar: Espera = esperarDeVerdade,
+    /** O DATASUS recusa conexão por minutos: as fontes dele pedem mais tentativas. */
+    private readonly opcoes: { tentativas?: number } = {},
   ) {}
 
   /** POST de formulário; a resposta é lida em latin1, a codificação do TabNet e do SIOPS. */
@@ -41,18 +44,20 @@ export class ClienteHttp {
   }
 
   async #pedir(url: string, init: RequestInit): Promise<Response> {
+    const maximo = this.opcoes.tentativas ?? TENTATIVAS_PADRAO;
+    const aguardar = (tentativa: number) => this.esperar(Math.min(1000 * 2 ** tentativa, ESPERA_MAXIMA_MS));
     for (let tentativa = 1; ; tentativa++) {
       let r: Response;
       try {
         r = await this.transporte(url, { ...init, signal: AbortSignal.timeout(TEMPO_LIMITE_MS) });
       } catch (err) {
-        if (tentativa >= MAX_TENTATIVAS) throw err;
-        await this.esperar(1000 * 2 ** tentativa);
+        if (tentativa >= maximo) throw err;
+        await aguardar(tentativa);
         continue;
       }
       if (r.ok) return r;
-      if ((r.status === 429 || r.status >= 500) && tentativa < MAX_TENTATIVAS) {
-        await this.esperar(1000 * 2 ** tentativa);
+      if ((r.status === 429 || r.status >= 500) && tentativa < maximo) {
+        await aguardar(tentativa);
         continue;
       }
       throw new Error(`${this.fonte}: HTTP ${r.status} em ${url.split('?')[0]}`);

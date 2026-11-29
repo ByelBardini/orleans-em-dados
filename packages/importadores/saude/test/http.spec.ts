@@ -54,6 +54,20 @@ describe('ClienteHttp', () => {
     expect(transporte.pedidos).toHaveLength(4);
   });
 
+  it('com seis tentativas, o quinto 503 ainda é repetido, com a espera limitada a 30 s', async () => {
+    const transporte = new TransporteHttpFake([
+      ...Array(5)
+        .fill(0)
+        .map(() => falhaHttp(503)),
+      respostaJson([]),
+    ]);
+    const espera = new EsperaFake();
+    const cliente = new ClienteHttp('DATASUS', transporte.buscar, espera.esperar, { tentativas: 6 });
+
+    expect(await cliente.json('https://x/y')).toEqual([]);
+    expect(espera.pedidos).toEqual([2000, 4000, 8000, 16000, 30000]);
+  });
+
   it('404 é definitivo, sem repetir', async () => {
     const { cliente, transporte } = preparar([falhaHttp(404)]);
 

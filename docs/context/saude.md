@@ -56,6 +56,15 @@ O relatório da APS (`relatorioaps.saude.gov.br`) não é DATASUS, mas é do Min
 
 - `indicadores.ts` — `siops_indicadores` grava em `saude_valores`, por exercício (`indmunAA.dbf`): `despesa_por_habitante` (2.1, `reais`), `pessoal_na_despesa` (2.2), `transferencias_na_despesa` (3.1), `transferencias_na_receita` (1.3), `recursos_proprios` (3.2), em `%`. Lugares: Orleans (linha Ano, `SMunic-BR=4509`) e SC (linha UF, "Santa Catarina"). A linha "Total" por UF é o indicador recalculado sobre todos os municípios, sem o DF, e não rotulada Brasil: fica fora. Coluna desconhecida, ano ≠ exercício, filtro que não é Orleans e mais de uma linha de Orleans são erro da coleta.
 
+## DATASUS (`src/datasus/`)
+
+- `cliente.ts` — `DatasusClienteHttp`: `formulario(def)` (GET do `.def`) e `consultar(def, campos)` (TabNet `prn`), 6 tentativas. Porta `ClienteDatasus`; fake em `test/support/datasus.ts` (`ClienteDatasusFake(formularios, tabela)`, `formularioTabnet`, `tabelaDeAnos`, `campo`, `filtroDoPedido`).
+- `quadros.ts` — o motor: `lerFormulario(html)` (arquivos e filtros `S…`), `camposDoQuadro`, `coletarDoTabnet(cliente, declaracao)`, `normalizarDoTabnet`, `validarQuadros` (as partes de cada quadro fecham com o total do lugar e do ano), `slug`, `LUGARES_DO_DATASUS`. Uma consulta é uma `DeclaracaoDoTabnet`: bases por escopo (`estado`, `brasil`), linha (o tempo), incremento, quadros (`coluna` → prefixo do recorte), indicador, unidade, `primeiroAno`, `temPreliminar`.
+- Lugares: Orleans pelo filtro `SMunicípio=176`, a região por `SRegião_de_Saúde_(CIR)=15`, SC sem filtro (as bases `…sc` são do estado), o Brasil noutra base (`…uf`). O rótulo do filtro na resposta tem de começar por `421170 ` ou `42015 `. Lugar sem linha fica de fora.
+- Pede `zeradas=exibirlz` (o ano sem evento vem com zero), e só as linhas dos anos dos arquivos pedidos entram: com `zeradas`, o TabNet devolve todos os anos do domínio, desde 1981.
+- `importador.ts` — `criarImportadorDatasus`: agenda `0 9 * * 1` (segunda, 9h); `anosDaRodada` é o ano corrente: o lote traz a série inteira.
+- `datasus_nascimentos` (`nascimentos.ts`) — SINASC por residência da mãe, de 2013 em diante, `nascidos_vivos` em `pessoas`: recorte vazio é o total; `consultas:<categoria>`, `parto:<categoria>`, `idade:<faixa>`, `peso:<faixa>`, com a categoria como a fonte escreve, em slug (`consultas:7_ou_mais_consultas`, `parto:cesario`, `idade:15_a_19_anos`, `peso:1500_a_2499_g`, `…:ignorado`). Só entram as categorias com algum nascimento no período. O ano depois de "Dados finais disponíveis até" é `preliminar`; sem a nota, a coleta é recusada.
+
 ## FNS (`src/fns/`)
 
 - `cliente.ts` — `FnsClienteHttp.repasses(ano)`: JSON de `consultafns.saude.gov.br/recursos/consulta-consolidada/repasse-bloco` (`coMunicipioIbge=421170`, 6 dígitos). A resposta não repete o município. Fake em `test/support/fns.ts` (`respostaDoFns`, `grupoDoFns`, `ClienteFnsFake`).
