@@ -67,6 +67,14 @@ O relatório da APS (`relatorioaps.saude.gov.br`) não é DATASUS, mas é do Min
 
 - `datasus_obitos_infantis` (`obitos.ts`) — SIM por residência (`inf10sc`, `inf10uf`), `obitos_infantis` em `pessoas`, recorte vazio, sem nenhum corte por sexo, raça ou causa (o coletor não pede). Ano com zero óbito vem `0` (as zeradas); ano pedido sem linha fica nulo. A taxa é conta da API.
 
+- O motor também faz competência mensal (`tempo: 'mensal'`: a linha `2025/Set` vira `2025-09`, e a coleta pede dezembro de cada ano e a competência mais recente) e vários incrementos (`incremento` como lista: um recorte por coluna, sem total). Arquivo mensal com a linha anual (o SIH) pede todos os meses, e o período é o ano.
+- `cnes_equipes`, `cnes_leitos`, `sih_internacoes` (`cnes-sih.ts`), de 2020 em diante, só nas bases de SC (Orleans, região, estado): `equipes` por `tipo:<tipo da equipe>` (o código e o nome em slug, `tipo:70_esf_equipe_de_saude_da_familia`) e o total, em `equipes`; `leitos` `existentes` e `sus` (`Qtd_existente`, `Qtd_SUS`), em `leitos`, com o SUS nunca acima dos existentes; `internacoes` de residentes (`nrsc`) por ano de processamento, em `internações`. A visão por local de internação não é pedida.
+- `aps_cobertura` (`aps.ts`) — relatório da APS, `ClienteAps.cobertura(pedido)` (`ApsClienteHttp`, JSON de `relatorioaps-prd.saude.gov.br/cobertura/aps`, sem documentação: os parâmetros saíram do bundle da página, `unidadeGeografica` `MUNICIPIO|UF|BRASIL`, `coUf`, `coMunicipio`, `nuCompInicio`, `nuCompFim`). Não há região de saúde. De `202101` ao mês corrente (`agora` injetável): `aps_cobertura` (`%`, capacidade ÷ população, passa de 100% e é gravada como vem), `aps_capacidade`, `aps_populacao` (`pessoas`), `aps_equipes` `esf` e `eap` (EAP 20 + 30), por competência `AAAA-MM`. Linha de outro município é erro.
+
+## ANS (`src/ans/`)
+
+- `criarImportadorAns`: agenda `0 10 5 * *` (mensal). `ans_beneficiarios` lê o CSV da PDA 047 (uns 20 MB, latin1) em fluxo (`AnsClienteHttp.csv()`, `linhasDoTexto`) e soma, em inteiros, as linhas de Orleans (`CD_MUNICIPIO=421170`, por sexo e faixa): `beneficiarios` `assistencia_medica` e `odontologico`, em `pessoas`, no `periodo` do arquivo (só o ano corrente: não há histórico na PDA). Outros municípios nem entram no bruto; SC e o Brasil seriam soma de municípios e ficam de fora. `POPULACAO` vem zerada e não é lida. Coluna faltando e total ≠ médica + odontológico são erro.
+
 ## FNS (`src/fns/`)
 
 - `cliente.ts` — `FnsClienteHttp.repasses(ano)`: JSON de `consultafns.saude.gov.br/recursos/consulta-consolidada/repasse-bloco` (`coMunicipioIbge=421170`, 6 dígitos). A resposta não repete o município. Fake em `test/support/fns.ts` (`respostaDoFns`, `grupoDoFns`, `ClienteFnsFake`).

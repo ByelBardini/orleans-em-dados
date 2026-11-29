@@ -72,10 +72,13 @@ export type Quadro = {
   chave: string;
 };
 
+export type Incremento = { campo: string; recorte: string };
+
 export type DeclaracaoDoTabnet = {
   bases: Partial<Record<Escopo, string>>;
   linha: string;
-  incremento: string;
+  /** Um incremento é a contagem; uma lista vira um recorte por coluna (leitos existentes e SUS), sem total. */
+  incremento: string | readonly Incremento[];
   quadros: Quadro[];
   indicador: string;
   unidade: string;
@@ -83,8 +86,55 @@ export type DeclaracaoDoTabnet = {
   primeiroAno: number;
   /** A base declara o dado preliminar nas notas: sem a nota, a coleta é recusada. */
   temPreliminar: boolean;
+  /**
+   * `anual`: a linha é o ano (`2025`); `mensal`: a linha é a competência (`2025/Set` → `2025-09`), e a coleta pede
+   * dezembro de cada ano e a competência mais recente. Padrão: anual.
+   */
+  tempo?: 'anual' | 'mensal';
   lugares?: LugarDoDatasus[];
 };
+
+const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+/** O rótulo do arquivo: `2025` (anual) ou `Set/2025` (mensal). */
+function periodoDoArquivo(rotulo: string): { ano: number; mes: number | null } | null {
+  if (/^\d{4}$/.test(rotulo)) return { ano: Number(rotulo), mes: null };
+  const mensal = /^([A-Z][a-z]{2})\/(\d{4})$/.exec(rotulo);
+  if (!mensal) return null;
+  const mes = MESES.indexOf(mensal[1]!);
+  return mes < 0 ? null : { ano: Number(mensal[2]), mes: mes + 1 };
+}
+
+/** O rótulo da linha (`2025`, `2025/Set`) → o período gravado (`2025`, `2025-09`). */
+export function periodoDaLinha(rotulo: string): string | null {
+  if (/^\d{4}$/.test(rotulo)) return rotulo;
+  const mensal = /^(\d{4})\/([A-Z][a-z]{2})$/.exec(rotulo);
+  if (!mensal) return null;
+  const mes = MESES.indexOf(mensal[2]!);
+  return mes < 0 ? null : `${mensal[1]}-${String(mes + 1).padStart(2, '0')}`;
+}
+
+/** Os arquivos pedidos e os períodos que se esperam nas linhas. */
+export function arquivosDaDeclaracao(formulario: Formulario, declaracao: DeclaracaoDoTabnet) {
+  const lidos = formulario.arquivos.flatMap((a) => {
+    const periodo = periodoDoArquivo(a.rotulo);
+    return periodo && periodo.ano >= declaracao.primeiroAno ? [{ ...a, ...periodo }] : [];
+  });
+  if (declaracao.tempo !== 'mensal') {
+    // Arquivo mensal com a linha anual (o SIH): todos os meses entram, e o período é o ano.
+    return { arquivos: lidos.map((a) => a.valor), periodos: new Set(lidos.map((a) => String(a.ano))) };
+  }
+  const indice = (a: { ano: number; mes: number | null }) => a.ano * 12 + (a.mes ?? 0);
+  const recente = lidos.reduce<(typeof lidos)[number] | null>(
+    (maior, a) => (a.mes !== null && (!maior || indice(a) > indice(maior)) ? a : maior),
+    null,
+  );
+  const escolhidos = lidos.filter((a) => a.mes === 12 || a === recente);
+  return {
+    arquivos: escolhidos.map((a) => a.valor),
+    periodos: new Set(escolhidos.map((a) => `${a.ano}-${String(a.mes).padStart(2, '0')}`)),
+  };
+}
 
 export function camposDoQuadro(
   formulario: Formulario,
@@ -97,76 +147,73 @@ export function camposDoQuadro(
   }: {
     linha: string;
     coluna: string | null;
-    incremento: string;
+    incremento: string | readonly Incremento[];
     arquivos: readonly string[];
     filtro: LugarDoDatasus['filtro'];
   },
 ): CampoTabnet[] {
+  const incrementos = typeof incremento === 'string' ? [incremento] : incremento.map((i) => i.campo);
   return [
     ['Linha', linha],
     ['Coluna', coluna ?? '--Não-Ativa--'],
-    ['Incremento', incremento],
+    ...incrementos.map((i): CampoTabnet => ['Incremento', i]),
     ...arquivos.map((a): CampoTabnet => ['Arquivos', a]),
     ...formulario.filtros.map((f): CampoTabnet => [f, filtro && f === filtro[0] ? filtro[1] : TODAS]),
     ['zeradas', 'exibirlz'],
   ];
 }
 
-const anoDoArquivo = (rotulo: string) => (/^\d{4}$/.test(rotulo) ? Number(rotulo) : null);
-
-/** Cada célula de um quadro vira um registro; a coluna Total vira o recorte vazio, uma vez por lugar e ano. */
+/** Cada célula de um quadro vira um registro; a coluna Total vira o recorte vazio, uma vez por lugar e período. */
 function registrosDoQuadro(
   tabela: TabelaTabnet,
   declaracao: DeclaracaoDoTabnet,
   quadro: Quadro,
   lugar: string,
-  anos: ReadonlySet<string>,
+  periodos: ReadonlySet<string>,
   comTotal: boolean,
 ): { registros: RegistroBruto[]; erros: string[] } {
-  const erros: string[] = [];
   const registros: RegistroBruto[] = [];
   const categorias = tabela.cabecalho.slice(1);
   const temTotal = quadro.coluna !== null;
   if (temTotal && categorias.at(-1) !== TOTAL) {
     return { registros, erros: [`DATASUS: o quadro ${quadro.coluna} veio sem a coluna Total`] };
   }
-  const partes = temTotal ? categorias.slice(0, -1) : [];
+  const porIncremento = typeof declaracao.incremento === 'string' ? null : declaracao.incremento;
+  const preliminarDe = (periodo: string) =>
+    declaracao.temPreliminar && ehPreliminar(tabela, Number(periodo.slice(0, 4)));
+  const registro = (periodo: string, recorte: string, valor: string | null) => ({
+    id: idExterno(lugar, recorte, declaracao.indicador, periodo),
+    lugar,
+    recorte,
+    indicador: declaracao.indicador,
+    periodo,
+    valor,
+    unidade: declaracao.unidade,
+    preliminar: preliminarDe(periodo),
+  });
+  const lidos = new Set<string>();
   for (const linha of tabela.linhas) {
-    if (!anos.has(linha.rotulo)) continue;
-    const periodo = linha.rotulo;
-    const preliminar = declaracao.temPreliminar && ehPreliminar(tabela, Number(periodo));
-    const registro = (recorte: string, valor: string | null) => ({
-      id: idExterno(lugar, recorte, declaracao.indicador, periodo),
-      lugar,
-      recorte,
-      indicador: declaracao.indicador,
-      periodo,
-      valor,
-      unidade: declaracao.unidade,
-      preliminar,
-    });
-    partes.forEach((categoria, i) =>
-      registros.push(registro(`${quadro.chave}:${slug(categoria)}`, linha.valores[i] ?? null)),
-    );
-    if (comTotal) registros.push(registro('', linha.valores.at(-1) ?? null));
-  }
-  // A contagem sozinha: o ano pedido sem linha é sem dado, nulo, e não zero (o zero vem escrito com as zeradas).
-  if (!temTotal && comTotal) {
-    const lidos = new Set(tabela.linhas.map((l) => l.rotulo));
-    for (const periodo of [...anos].filter((a) => !lidos.has(a))) {
-      registros.push({
-        id: idExterno(lugar, '', declaracao.indicador, periodo),
-        lugar,
-        recorte: '',
-        indicador: declaracao.indicador,
-        periodo,
-        valor: null,
-        unidade: declaracao.unidade,
-        preliminar: declaracao.temPreliminar && ehPreliminar(tabela, Number(periodo)),
-      });
+    const periodo = periodoDaLinha(linha.rotulo);
+    if (periodo === null || !periodos.has(periodo)) continue;
+    lidos.add(periodo);
+    if (porIncremento) {
+      porIncremento.forEach(({ recorte }, i) => registros.push(registro(periodo, recorte, linha.valores[i] ?? null)));
+      continue;
     }
+    if (temTotal) {
+      categorias
+        .slice(0, -1)
+        .forEach((categoria, i) =>
+          registros.push(registro(periodo, `${quadro.chave}:${slug(categoria)}`, linha.valores[i] ?? null)),
+        );
+    }
+    if (comTotal) registros.push(registro(periodo, '', linha.valores.at(-1) ?? null));
   }
-  return { registros, erros };
+  // A contagem sozinha: o período pedido sem linha é sem dado, nulo, e não zero (o zero vem escrito com as zeradas).
+  if (!temTotal && comTotal && !porIncremento) {
+    for (const periodo of [...periodos].filter((p) => !lidos.has(p))) registros.push(registro(periodo, '', null));
+  }
+  return { registros, erros: [] };
 }
 
 /** Pede todos os quadros de todos os lugares de uma declaração; o lote traz a série inteira. */
@@ -176,21 +223,20 @@ export async function coletarDoTabnet(cliente: ClienteDatasus, declaracao: Decla
   const filtro: Record<string, unknown> = {};
   for (const [escopo, def] of Object.entries(declaracao.bases) as [Escopo, string][]) {
     const formulario = lerFormulario(await cliente.formulario(def));
-    const arquivos = formulario.arquivos.filter((a) => (anoDoArquivo(a.rotulo) ?? 0) >= declaracao.primeiroAno);
-    const anos = new Set(arquivos.map((a) => a.rotulo));
-    filtro[def] = arquivos.map((a) => a.valor);
+    const { arquivos, periodos } = arquivosDaDeclaracao(formulario, declaracao);
+    filtro[def] = arquivos;
     for (const lugar of (declaracao.lugares ?? LUGARES_DO_DATASUS).filter((l) => l.escopo === escopo)) {
       for (const [i, quadro] of declaracao.quadros.entries()) {
         const campos = camposDoQuadro(formulario, {
           linha: declaracao.linha,
           coluna: quadro.coluna,
           incremento: declaracao.incremento,
-          arquivos: arquivos.map((a) => a.valor),
+          arquivos,
           filtro: lugar.filtro,
         });
         const tabela = await cliente.consultar(def, campos);
         // A base sem o agregado do lugar responde sem linha: o lugar fica de fora.
-        if (!tabela.linhas.some((l) => anos.has(l.rotulo))) continue;
+        if (!tabela.linhas.some((l) => periodos.has(periodoDaLinha(l.rotulo) ?? ''))) continue;
         if (lugar.confere) {
           const valor = tabela.filtros[lugar.confere.rotulo];
           if (!valor?.startsWith(lugar.confere.prefixo)) {
@@ -199,9 +245,10 @@ export async function coletarDoTabnet(cliente: ClienteDatasus, declaracao: Decla
           }
         }
         if (declaracao.temPreliminar && tabela.finaisAte === null) {
-          erros.push(`DATASUS: ${def} sem a nota de dado final (${quadro.coluna ?? declaracao.incremento})`);
+          const nome = typeof declaracao.incremento === 'string' ? declaracao.incremento : declaracao.indicador;
+          erros.push(`DATASUS: ${def} sem a nota de dado final (${quadro.coluna ?? nome})`);
         }
-        const lidos = registrosDoQuadro(tabela, declaracao, quadro, lugar.lugar, anos, i === 0);
+        const lidos = registrosDoQuadro(tabela, declaracao, quadro, lugar.lugar, periodos, i === 0);
         registros.push(...lidos.registros);
         erros.push(...lidos.erros);
       }
