@@ -14,7 +14,7 @@ describe('montarSitemap', () => {
   it('lista as quinze páginas sem a Apoiar, com endereço absoluto e sem #', () => {
     const xml = montarSitemap({ siteUrl: SITE, apoioAtivo: false, atualizadoEm: {} });
 
-    expect(locs(xml)).toHaveLength(15);
+    expect(locs(xml)).toHaveLength(18);
     expect(locs(xml)).toContain('https://exemplo.test/');
     expect(locs(xml)).toContain('https://exemplo.test/educacao/cidade-e-ensino-superior');
     expect(locs(xml)).not.toContain('https://exemplo.test/apoiar');
@@ -24,7 +24,7 @@ describe('montarSitemap', () => {
   it('com o apoio ativo, a página Apoiar entra', () => {
     const xml = montarSitemap({ siteUrl: SITE, apoioAtivo: true, atualizadoEm: {} });
 
-    expect(locs(xml)).toHaveLength(16);
+    expect(locs(xml)).toHaveLength(19);
     expect(locs(xml)).toContain('https://exemplo.test/apoiar');
   });
 

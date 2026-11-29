@@ -27,6 +27,9 @@ const Dinheiro = lazy(() => import('./paginas/educacao/Dinheiro'));
 const Permanencia = lazy(() => import('./paginas/educacao/Permanencia'));
 const Professores = lazy(() => import('./paginas/educacao/Professores'));
 const Resumo = lazy(() => import('./paginas/educacao/Resumo'));
+const ResumoDaSaude = lazy(() => import('./paginas/saude/Resumo'));
+const DinheiroDaSaude = lazy(() => import('./paginas/saude/Dinheiro'));
+const CuidadoDaSaude = lazy(() => import('./paginas/saude/Cuidado'));
 const Financas = lazy(() => import('./paginas/Financas'));
 const Metodologia = lazy(() => import('./paginas/Metodologia'));
 const ParaOndeVai = lazy(() => import('./paginas/ParaOndeVai'));
@@ -44,6 +47,7 @@ type Tela = {
 };
 
 const CADERNO_DE_EDUCACAO = { caderno: 'Caderno de Educação', semExercicio: true };
+const CADERNO_DE_SAUDE = { caderno: 'Caderno de Saúde', semExercicio: true };
 
 const TELAS: Record<IdDaPagina, Tela> = {
   'visao-geral': { Componente: Capa, caderno: null, semExercicio: true },
@@ -59,6 +63,9 @@ const TELAS: Record<IdDaPagina, Tela> = {
   'educacao-professores': { Componente: Professores, ...CADERNO_DE_EDUCACAO },
   'educacao-dinheiro': { Componente: Dinheiro, ...CADERNO_DE_EDUCACAO },
   'educacao-cidade': { Componente: Cidade, ...CADERNO_DE_EDUCACAO },
+  saude: { Componente: ResumoDaSaude, ...CADERNO_DE_SAUDE, nomeNaArea: 'Resumo' },
+  'saude-dinheiro': { Componente: DinheiroDaSaude, ...CADERNO_DE_SAUDE },
+  'saude-cuidado': { Componente: CuidadoDaSaude, ...CADERNO_DE_SAUDE },
   discrepancias: { Componente: Discrepancias, caderno: 'Discrepâncias entre as fontes' },
   metodologia: { Componente: Metodologia, caderno: 'Fontes e metodologia', semExercicio: true },
   // A página Apoiar recebe o Pix de `/api/apoio`, e não as props das outras: o App a monta à parte.

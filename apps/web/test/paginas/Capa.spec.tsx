@@ -163,7 +163,17 @@ describe('Capa: áreas', () => {
     expect(cartao.querySelector('.selo')).toBeNull();
   });
 
-  it.each([['Saúde'], ['Saneamento']])('%s diz "em breve", sem número e sem link', async (nome) => {
+  it('Saúde saiu de "em breve": leva ao caderno, sem número e sem selo', async () => {
+    await abrir();
+
+    const cartao = screen.getByRole('link', { name: /^Saúde/ });
+    expect(cartao).toHaveAttribute('href', '/saude');
+    expect(cartao).not.toHaveTextContent('em breve');
+    expect(cartao).not.toHaveTextContent(/[0-9]/);
+    expect(cartao.querySelector('.selo')).toBeNull();
+  });
+
+  it.each([['Saneamento']])('%s diz "em breve", sem número e sem link', async (nome) => {
     await abrir();
 
     const cartao = screen.getByRole('heading', { name: nome }).closest('li') as HTMLElement;

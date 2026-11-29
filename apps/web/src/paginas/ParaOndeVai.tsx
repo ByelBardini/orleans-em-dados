@@ -21,6 +21,7 @@ const NOME_DA_ETAPA = { empenhado: 'empenhado', liquidado: 'liquidado', pago: 'p
 const NO_PLURAL = { empenhado: 'empenhados', liquidado: 'liquidados', pago: 'pagos' };
 const LADO = { dca: 'o SICONFI', tce: 'o TCE-SC' };
 const CODIGO_DA_EDUCACAO = '12';
+const CODIGO_DA_SAUDE = '10';
 const MENOR_VALOR_EM_MILHOES = 50000;
 const FAIXA_COM_TEXTO = 7;
 // O nome inteiro não cabe na faixa da régua.
@@ -191,7 +192,8 @@ function TabelaDasFuncoes({
               <th scope="row">
                 <span className="funcao-nome">
                   {nome}
-                  {f.codigo === CODIGO_DA_EDUCACAO && dados.conferenciaEducacao === 'conferido' && (
+                  {((f.codigo === CODIGO_DA_EDUCACAO && dados.conferenciaEducacao === 'conferido') ||
+                    (f.codigo === CODIGO_DA_SAUDE && dados.conferenciaSaude === 'conferido')) && (
                     <>
                       {' '}
                       <Selo semLink selo={SELO_CONFERIDO_COM_A_BETHA} />

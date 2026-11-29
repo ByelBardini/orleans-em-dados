@@ -15,11 +15,18 @@ export const FONTES = {
   inep: { nome: 'INEP', url: 'https://www.gov.br/inep/pt-br/acesso-a-informacao/dados-abertos' },
   siope: { nome: 'SIOPE (FNDE)', url: 'https://www.gov.br/fnde/pt-br/assuntos/sistemas/siope' },
   mec: { nome: 'MEC', url: 'https://www.gov.br/mec/pt-br/pnei/retrato-da-educacao-infantil-no-brasil' },
+  siops: { nome: 'SIOPS (Ministério da Saúde)', url: 'https://www.gov.br/saude/pt-br/acesso-a-informacao/siops' },
+  datasus: { nome: 'DATASUS (Ministério da Saúde)', url: 'https://datasus.saude.gov.br/informacoes-de-saude-tabnet/' },
+  fns: { nome: 'Fundo Nacional de Saúde', url: 'https://consultafns.saude.gov.br/' },
+  ans: { nome: 'ANS', url: 'https://dadosabertos.ans.gov.br/' },
 } as const satisfies Record<string, FonteDaPagina>;
 
-const { betha, tcesc, siconfi, ibge, inep, siope, mec } = FONTES;
+const { betha, tcesc, siconfi, ibge, inep, siope, mec, siops, datasus, fns, ans } = FONTES;
 const TODAS = Object.values(FONTES);
 const DA_EDUCACAO = [inep, ibge, siope, siconfi, mec];
+const DO_DINHEIRO_DA_SAUDE = [siops, siconfi, fns, betha, ibge];
+const DO_CUIDADO = [datasus, ibge, ans];
+const DA_SAUDE = [siops, siconfi, fns, betha, datasus, ibge, ans];
 
 export const IDS_DAS_PAGINAS = [
   'visao-geral',
@@ -35,6 +42,9 @@ export const IDS_DAS_PAGINAS = [
   'educacao-professores',
   'educacao-dinheiro',
   'educacao-cidade',
+  'saude',
+  'saude-dinheiro',
+  'saude-cuidado',
   'discrepancias',
   'metodologia',
   'apoiar',
@@ -235,15 +245,54 @@ export const PAGINAS: readonly Pagina[] = [
     menu: true,
   },
   {
+    id: 'saude',
+    caminho: '/saude',
+    nome: 'Saúde',
+    titulo: `Saúde pública em Orleans/SC${SUFIXO}`,
+    descricao:
+      'Saúde em Orleans/SC: o mínimo que a lei manda aplicar, o gasto por morador, o pré-natal, a mortalidade infantil e a atenção primária.',
+    area: 'saude',
+    hashesAntigos: [],
+    fontes: DA_SAUDE,
+    dataset: true,
+    menu: true,
+  },
+  {
+    id: 'saude-dinheiro',
+    caminho: '/saude/dinheiro',
+    nome: 'Dinheiro',
+    titulo: `Gasto com saúde em Orleans/SC${SUFIXO}`,
+    descricao:
+      'Quanto Orleans/SC aplica em saúde: o mínimo que a lei manda, o gasto por morador, de onde vem o dinheiro e os repasses do SUS, ano a ano.',
+    area: 'saude',
+    hashesAntigos: [],
+    fontes: DO_DINHEIRO_DA_SAUDE,
+    dataset: false,
+    menu: true,
+  },
+  {
+    id: 'saude-cuidado',
+    caminho: '/saude/cuidado',
+    nome: 'Cuidado',
+    titulo: `Nascimentos e cuidado em Orleans/SC${SUFIXO}`,
+    descricao:
+      'Pré-natal, partos, mortalidade infantil, atenção primária, leitos, internações e plano de saúde em Orleans/SC, comparados com a região, SC e o Brasil.',
+    area: 'saude',
+    hashesAntigos: [],
+    fontes: DO_CUIDADO,
+    dataset: false,
+    menu: true,
+  },
+  {
     id: 'discrepancias',
     caminho: '/discrepancias',
     nome: 'Discrepâncias',
     titulo: `Discrepâncias entre as fontes${SUFIXO}`,
     descricao:
-      'Onde o Portal da Transparência de Orleans/SC, o TCE-SC, o SICONFI e o SIOPE registram valores diferentes, separado por tipo e com a conta de cada caso.',
+      'Onde o Portal da Transparência de Orleans/SC, o TCE-SC, o SICONFI, o SIOPE e o SIOPS registram valores diferentes, separado por tipo e com a conta.',
     area: 'discrepancias',
     hashesAntigos: ['#discrepancias', '#conferencia'],
-    fontes: [betha, tcesc, siconfi, siope],
+    fontes: [betha, tcesc, siconfi, siope, siops],
     dataset: false,
     menu: true,
   },

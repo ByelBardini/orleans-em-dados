@@ -7,8 +7,23 @@ import {
   seloDaSituacao,
   seloPorAnos,
   SELO_EXEMPLO,
+  SELO_CONFERIDO_COM_O_SICONFI,
   SELO_FONTE_UNICA,
 } from '../src/selos';
+
+describe('selo do SICONFI', () => {
+  it('o índice de saúde igual ao Anexo 14 diz "conferido com o SICONFI"', () => {
+    expect(SELO_CONFERIDO_COM_O_SICONFI).toEqual({ estado: 'confere', titulo: 'conferido com o SICONFI' });
+  });
+
+  it('o bloco com anos conferidos e outros não usa o texto do SICONFI no título', () => {
+    expect(seloPorAnos('o SICONFI', [{ anos: [2018, 2024], conferidos: [2024] }])).toEqual({
+      estado: 'confere',
+      titulo: 'conferido com o SICONFI em 2024',
+      motivo: 'Demais anos: fonte única.',
+    });
+  });
+});
 
 // O selo de um bloco com anos (ou termos) em estados diferentes: o título diz o que é conferido, o motivo diz o resto.
 describe('selo do bloco por anos', () => {

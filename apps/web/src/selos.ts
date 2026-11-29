@@ -27,6 +27,9 @@ export const SELO_CONFERIDO_COM_A_BETHA: DadosDoSelo = {
   titulo: 'conferido com o Portal da Transparência',
 };
 
+// O índice de saúde do SIOPS com o mesmo valor aplicado do RREO Anexo 14.
+export const SELO_CONFERIDO_COM_O_SICONFI: DadosDoSelo = { estado: 'confere', titulo: 'conferido com o SICONFI' };
+
 export const SELO_FONTE_UNICA: DadosDoSelo = { estado: 'fonte-unica', titulo: 'fonte única, sem conferência' };
 
 // Um termo do bloco: o gasto (sem nome) ou uma parcela da conta ("recebido", "contribuição"), com os anos que mostra
