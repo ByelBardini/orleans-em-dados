@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anosComDiferenca, fraseDaJanela, fraseDoMinimo, seloDoIndice } from '../src/saude';
+import { anosComDiferenca, fraseDaJanela, fraseDoMinimo, respostaDoMinimo, seloDoIndice } from '../src/saude';
 import { anoDoIndice } from './support/saude';
 
 describe('fraseDoMinimo', () => {
@@ -62,5 +62,15 @@ describe('fraseDaJanela', () => {
     expect(fraseDaJanela({ de: 2021, ate: 2025, obitos: 1, nascidos: 1500, taxa: 0.67, preliminar: false })).toContain(
       '1 óbito de menores',
     );
+  });
+});
+
+describe('respostaDoMinimo', () => {
+  it.each([
+    [24.57, 'Sim.'],
+    [15, 'Sim.'],
+    [14.99, 'Não.'],
+  ])('aplicar %s com o mínimo de 15 responde %s', (percentual, resposta) => {
+    expect(respostaDoMinimo(percentual, 15)).toBe(resposta);
   });
 });

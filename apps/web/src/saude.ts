@@ -35,3 +35,6 @@ export const fraseDaJanela = ({ de, ate, obitos, nascidos, taxa }: JanelaDaMorta
   `Entre ${de} e ${ate}, ${numero(obitos)} ${obitos === 1 ? 'óbito' : 'óbitos'} de menores de 1 ano em ${numero(nascidos)} nascidos vivos: ${taxa === null ? 'sem taxa' : `${formatarValor(taxa, 'indice', 2)} por mil nascidos`}.`;
 
 export const AVISO_DE_PRELIMINAR = 'dado preliminar, pode mudar quando o Ministério da Saúde fechar o ano';
+
+/** A resposta da manchete do Resumo: aplicar o mínimo ou mais é cumprir. */
+export const respostaDoMinimo = (percentual: number, minimo: number) => (percentual >= minimo ? 'Sim.' : 'Não.');
