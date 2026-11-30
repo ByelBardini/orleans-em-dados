@@ -25,6 +25,9 @@ vi.mock('../src/paginas/Apoiar', () => ({
   default: ({ apoio }: { apoio: { chave: string } }) => <p>Página apoiar {apoio.chave}</p>,
 }));
 vi.mock('../src/paginas/educacao/Cidade', () => ({ default: () => <p>Página educação cidade</p> }));
+vi.mock('../src/paginas/saude/Resumo', () => ({ default: () => <p>Página saúde resumo</p> }));
+vi.mock('../src/paginas/saude/Dinheiro', () => ({ default: () => <p>Página saúde dinheiro</p> }));
+vi.mock('../src/paginas/saude/Cuidado', () => ({ default: () => <p>Página saúde cuidado</p> }));
 
 const ANOS = {
   anos: [2026, 2025],
@@ -170,7 +173,7 @@ describe('App', () => {
     expect(location.pathname).toBe('/educacao/acesso');
   });
 
-  it.each(['/financas/nao-existe', '/Financas', '/educacao-'])(
+  it.each(['/financas/nao-existe', '/Financas', '/educacao-', '/saude/outra'])(
     'caminho desconhecido %s mostra "Página não encontrada", fora dos buscadores',
     async (caminho) => {
       new FetchFake().responder('/api/anos', ANOS).instalar();
@@ -314,6 +317,30 @@ describe('App', () => {
     expect(document.title).toBe(titulo);
   });
 
+  const ABAS_DA_SAUDE = [
+    ['Resumo', '/saude'],
+    ['Dinheiro', '/saude/dinheiro'],
+    ['Cuidado', '/saude/cuidado'],
+  ];
+
+  it.each([
+    ['/saude', 'Resumo', 'Página saúde resumo'],
+    ['/saude/dinheiro', 'Dinheiro', 'Página saúde dinheiro'],
+    ['/saude/cuidado', 'Cuidado', 'Página saúde cuidado'],
+  ])('%s abre %s no segundo nível de Saúde, sem exercício publicado', async (caminho, atual, texto) => {
+    new FetchFake().responder('/api/anos', { ...ANOS, anos: [], atualizadoEm: {} }).instalar();
+    abrir(caminho);
+
+    render(<App />);
+    await screen.findByText(texto);
+
+    expect(linksDa('Páginas de Saúde')).toEqual(ABAS_DA_SAUDE);
+    const segundoNivel = within(screen.getByRole('navigation', { name: 'Páginas de Saúde' }));
+    expect(segundoNivel.getByRole('link', { name: atual })).toHaveAttribute('aria-current', 'page');
+    const primeiroNivel = within(screen.getByRole('navigation', { name: 'Principal' }));
+    expect(primeiroNivel.getByRole('link', { name: 'Saúde' })).toHaveAttribute('aria-current', 'true');
+  });
+
   it('Educação abre sem exercício publicado, e o cabeçalho diz o caderno', async () => {
     new FetchFake().responder('/api/anos', { ...ANOS, anos: [], atualizadoEm: {} }).instalar();
     abrir('/educacao/acesso');
@@ -334,7 +361,7 @@ describe('App', () => {
     expect(screen.queryByText(/Exercício de 2026/)).not.toBeInTheDocument();
   });
 
-  it('o primeiro nível da navegação traz as seis áreas, nesta ordem, com caminhos', async () => {
+  it('o primeiro nível da navegação traz as sete áreas, nesta ordem, com caminhos', async () => {
     new FetchFake().responder('/api/anos', ANOS).instalar();
 
     render(<App />);
@@ -345,6 +372,7 @@ describe('App', () => {
       ['Conheça Orleans', '/conheca-orleans'],
       ['Finanças', '/financas'],
       ['Educação', '/educacao'],
+      ['Saúde', '/saude'],
       ['Discrepâncias', '/discrepancias'],
       ['Sobre os dados', '/sobre-os-dados'],
     ]);

@@ -76,6 +76,7 @@ Importador do IBGE: população, Censo 2022 e PIB de Orleans, os mesmos dados de
 
 ## IPCA
 
+- `ibge_saude` (900109, migração `0009_saude`): a pesquisa 39 de Orleans pelo cliente de pesquisas (`arvore` e `resultados`), guardando só o indicador 30279, mortalidade infantil (`tabela` `pesquisa-39`, `variavel` `30279`). É o SIM ÷ SINASC do DATASUS republicado: checagem técnica da conta da API, sem selo ([conferencia.md](conferencia.md)). O ano mais recente é preliminar e muda.
 - `ibge_ipca` (900108, migração `0006_ipca`): tabela 1737, variável 2266, número-índice (dezembro de 1993 = 100), `localidades=N1[all]`, todos os meses desde 1979. Id `1:1737:2266:AAAAMM:`.
 - `periodo` é `AAAAMM`: outro formato rejeita o lote (`IPCA: período X não é mensal (AAAAMM)`), e lote sem nenhum número também (`falta o IPCA (tabela 1737)`). Mês com `...` fica nulo.
 - Fonte única: o Banco Central só republica. Serve para corrigir pela inflação o dinheiro da Educação ([api/educacao.md](api/educacao.md)).

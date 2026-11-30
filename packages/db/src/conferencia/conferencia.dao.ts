@@ -1,7 +1,7 @@
 // As consultas da conferência. SQL em texto, com o tipo de cada linha declarado: são
 // CTEs e FULL JOINs que reaproveitam os parâmetros, e o Postgres é quem soma em NUMERIC.
 import { pool } from '../index';
-import { ACOES_DE_EDUCACAO } from './conferencia.bo';
+import { ACOES_DE_EDUCACAO, ACOES_DE_SAUDE, type IndiceDaFonte } from './conferencia.bo';
 import type {
   CamaraDaConferencia,
   ColetaDaConferencia,
@@ -487,12 +487,12 @@ const SOMAS_DO_TCE_PARA_FUNCOES = `
 export const lerSomasDaDca = (ano: number) => consultar<SomaDaEtapa>(SOMAS_DA_DCA, [ano]);
 export const lerSomasDoTceParaFuncoes = (ano: number) => consultar<SomaDaEtapa>(SOMAS_DO_TCE_PARA_FUNCOES, [ano]);
 
-// O gasto com educação nas duas fontes. Coleta de exemplo não confere nada.
+// O gasto de uma função nas duas fontes (12 educação, 10 saúde). Coleta de exemplo não confere nada.
 const GASTO_NA_DCA = `
   SELECT f.etapa, sum(f.valor)::float8 AS valor
   FROM siconfi_funcoes_publicadas f
   JOIN coletas c ON c.id = f.coleta_id AND c.status <> 'exemplo'
-  WHERE f.ano = $1 AND f.tipo = 'funcao' AND f.funcao_codigo = '12' AND f.etapa IN ('empenhado', 'liquidado', 'pago')
+  WHERE f.ano = $1 AND f.tipo = 'funcao' AND f.funcao_codigo = $2 AND f.etapa IN ('empenhado', 'liquidado', 'pago')
   GROUP BY f.etapa`;
 
 // Coleta publicada sem nenhuma ação da lista compara com zero: é coleta, e não falta de coleta.
@@ -508,6 +508,52 @@ const GASTO_NAS_ACOES = `
   WHERE d.coleta_id = ${coleta('despesas')}
   GROUP BY x.etapa`;
 
-export const lerGastoEducacaoNaDca = (ano: number) => consultar<SomaDoGasto>(GASTO_NA_DCA, [ano]);
+export const lerGastoEducacaoNaDca = (ano: number) => consultar<SomaDoGasto>(GASTO_NA_DCA, [ano, '12']);
 export const lerGastoEducacaoNaBetha = (ano: number) =>
   consultar<SomaDoGasto>(GASTO_NAS_ACOES, [ano, ACOES_DE_EDUCACAO]);
+export const lerGastoSaudeNaDca = (ano: number) => consultar<SomaDoGasto>(GASTO_NA_DCA, [ano, '10']);
+export const lerGastoSaudeNaBetha = (ano: number) => consultar<SomaDoGasto>(GASTO_NAS_ACOES, [ano, ACOES_DE_SAUDE]);
+
+// O índice de saúde publicado por cada fonte: a mesma tabela, consultas diferentes (900601 SIOPS, 900203 SICONFI).
+const INDICE_SAUDE = `
+  SELECT c.consulta_id, f.valor::float8 AS valor, f.percentual::float8 AS percentual
+  FROM saude_financas_publicadas f
+  JOIN coletas c ON c.id = f.coleta_id AND c.status <> 'exemplo'
+  WHERE f.ano = $1 AND f.indicador = 'indice_saude' AND f.lugar = '4211702' AND c.consulta_id IN (900601, 900203)`;
+
+// A mortalidade infantil de Orleans num ano: óbitos e nascidos dos lotes publicados do DATASUS, e a taxa do IBGE.
+const MORTALIDADE = `
+  SELECT
+    (SELECT v.valor::float8 FROM saude_valores_publicados v JOIN coletas c ON c.id = v.coleta_id AND c.status <> 'exemplo'
+     WHERE v.indicador = 'obitos_infantis' AND v.lugar = '4211702' AND v.recorte = '' AND v.periodo = $1
+     ORDER BY v.ano DESC LIMIT 1) AS obitos,
+    (SELECT v.valor::float8 FROM saude_valores_publicados v JOIN coletas c ON c.id = v.coleta_id AND c.status <> 'exemplo'
+     WHERE v.indicador = 'nascidos_vivos' AND v.lugar = '4211702' AND v.recorte = '' AND v.periodo = $1
+     ORDER BY v.ano DESC LIMIT 1) AS nascidos,
+    (SELECT i.valor::float8 FROM ibge_valores_publicados i JOIN coletas c ON c.id = i.coleta_id AND c.status <> 'exemplo'
+     WHERE i.tabela = 'pesquisa-39' AND i.variavel = '30279' AND i.localidade = '4211702' AND i.periodo = $1
+     ORDER BY i.ano DESC LIMIT 1) AS ibge`;
+
+export async function lerMortalidade(ano: number) {
+  const [linha] = await consultar<{ obitos: number | null; nascidos: number | null; ibge: number | null }>(
+    MORTALIDADE,
+    [String(ano)],
+  );
+  return linha ?? { obitos: null, nascidos: null, ibge: null };
+}
+
+export async function lerIndiceSaude(
+  ano: number,
+): Promise<{ siops: IndiceDaFonte | null; siconfi: IndiceDaFonte | null }> {
+  const linhas = await consultar<{ consulta_id: number; valor: number | null; percentual: number | null }>(
+    INDICE_SAUDE,
+    [ano],
+  );
+  const da = (consulta: number): IndiceDaFonte | null => {
+    const linha = linhas.find((l) => l.consulta_id === consulta);
+    return linha && linha.valor !== null && linha.percentual !== null
+      ? { valor: linha.valor, percentual: linha.percentual }
+      : null;
+  };
+  return { siops: da(900601), siconfi: da(900203) };
+}

@@ -9,9 +9,16 @@ import {
   type Importador,
   type Snapshot,
 } from '@orleans-em-dados/importador-nucleo';
+import {
+  criarImportadorAns,
+  criarImportadorDatasus,
+  criarImportadorFns,
+  criarImportadorSiops,
+} from '@orleans-em-dados/importador-saude';
 import { criarImportadorSiconfi } from '@orleans-em-dados/importador-siconfi';
 import { criarImportadorTcesc } from '@orleans-em-dados/importador-tcesc';
 import { EDUCACAO, type CenarioDeEducacao, type ChaveDeEducacao } from './educacao';
+import { SAUDE, type CenarioDeSaude, type ChaveDeSaude } from './saude';
 import {
   despesas,
   empenhos,
@@ -51,6 +58,16 @@ const ibge = criarImportadorIbge({
 });
 const siconfi = criarImportadorSiconfi({ cliente: { anexo: async () => [], rreo: async () => [] } });
 
+// Os clientes das fontes de saúde: o banco de teste só grava snapshots, nunca coleta.
+const semColeta = new Proxy(
+  {},
+  {
+    get: () => async () => {
+      throw new Error('o banco de teste não coleta');
+    },
+  },
+) as never;
+
 const consulta = (importador: Importador, chave: string) => {
   const achada = importador.consultas.find((c) => c.chave === chave);
   if (!achada) throw new Error(`${importador.id} não tem a consulta ${chave}`);
@@ -78,6 +95,8 @@ type Lotes = {
   siconfiIndices: Snapshot[];
   /** Por consulta de educação; `null` deixa aquela fonte sem coleta. */
   educacao: CenarioDeEducacao;
+  /** Sem a chave, nenhuma coleta de saúde; com `{}`, todas as do padrão; por consulta, `null` deixa sem coleta. */
+  saude: CenarioDeSaude;
 };
 
 /** Banco só com as coletas fictícias; o que o cenário não informar vem do conjunto padrão. */
@@ -126,6 +145,24 @@ export async function popularCenario(cenario: Partial<Lotes> = {}): Promise<void
     }
   }
   // Depois de tudo: os ids das outras coletas não mudam.
+  if (cenario.saude) {
+    const consultasDeSaude = [
+      ...siconfi.consultas,
+      ...criarImportadorSiops({ cliente: semColeta }).consultas,
+      ...criarImportadorFns({ cliente: semColeta }).consultas,
+      ...criarImportadorDatasus({ cliente: semColeta, aps: semColeta }).consultas,
+      ...criarImportadorAns({ cliente: semColeta }).consultas,
+      ...ibge.consultas,
+    ];
+    for (const [chave, padrao] of Object.entries(SAUDE) as [ChaveDeSaude, () => Snapshot[]][]) {
+      const alvo = consultasDeSaude.find((c) => c.chave === chave);
+      if (!alvo) throw new Error(`Nenhum importador conhece a consulta ${chave}`);
+      const trocados = cenario.saude[chave];
+      for (const snapshot of trocados === undefined ? padrao() : (trocados ?? [])) {
+        await gravarSnapshot(alvo, snapshot, 'arquivo', repositorio);
+      }
+    }
+  }
   if (cenario.ibgeIpca) await gravarSnapshot(consulta(ibge, 'ibge_ipca'), cenario.ibgeIpca, 'arquivo', repositorio);
 }
 

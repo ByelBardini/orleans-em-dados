@@ -1,0 +1,80 @@
+/* A aba Dinheiro da Saúde. O Vite junta tudo num CSS só: toda classe leva o prefixo `saude-dinheiro-`, e só tokens
+   de styles.css. */
+
+.saude-dinheiro-csv {
+  margin: 16px 0 0;
+}
+
+.saude-dinheiro-frase {
+  max-width: 720px;
+  margin: 0 0 12px;
+  font-size: 17px;
+  text-wrap: pretty;
+}
+
+.saude-dinheiro-legenda {
+  margin: 4px 0 8px;
+  color: var(--apagado);
+  font-size: var(--edu-rotulo);
+}
+
+.saude-dinheiro-subtitulo {
+  margin: 16px 0 4px;
+  font-size: var(--edu-valor);
+  font-weight: 600;
+}
+
+.saude-dinheiro-partes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--mono);
+  font-size: var(--edu-rotulo);
+}
+
+/* O aviso do SICONFI: uma linha que nomeia os anos; o detalhe abre ao clicar. */
+.saude-dinheiro-aviso {
+  max-width: 720px;
+  margin-top: 16px;
+  padding: 8px 14px;
+  border-left: 2px solid var(--apagado);
+  font-size: var(--edu-texto);
+}
+
+.saude-dinheiro-aviso summary {
+  min-height: 28px;
+  cursor: pointer;
+}
+
+/* Comparado com Santa Catarina: quatro gráficos, dois por linha; no celular, um por linha. */
+.saude-dinheiro-paineis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  gap: 32px 48px;
+}
+
+.saude-dinheiro-painel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+
+.saude-dinheiro-painel figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--edu-texto);
+}
+
+.saude-dinheiro-painel figcaption span {
+  color: var(--apagado);
+}
+
+.saude-dinheiro-painel .ideb-figura {
+  height: 200px;
+}

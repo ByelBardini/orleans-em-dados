@@ -1,12 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { normalizarConta, normalizarIndice, registroDoItem, registrosDosIndices } from '../src/normalizar';
+import {
+  normalizarConta,
+  normalizarIndice,
+  normalizarIndiceSaude,
+  registroDoItem,
+  registrosDoIndiceSaude,
+  registrosDosIndices,
+} from '../src/normalizar';
 import { COLUNAS, item } from './support/dca';
 import {
   anexo14Coerente,
+  COD_CONTA_DA_SAUDE,
   COLUNAS_DO_RREO,
   CONTA_DA_EDUCACAO,
+  CONTA_DA_SAUDE,
+  CONTA_DA_SAUDE_2017,
   CONTA_DO_FUNDEB,
   CONTA_DO_FUNDEB_ATE_2020,
+  contaDaSaude,
   contaDoRreo,
   itemDoRreo,
   linhasDeOutrosAssuntos,
@@ -219,5 +230,99 @@ describe('normalizarIndice', () => {
     expect(() => normalizarIndice(registroDe(CONTA_DA_EDUCACAO, 1, 2, { cod_ibge: 4200000 }))).toThrow(
       'ente 4200000 recebido',
     );
+  });
+});
+
+describe('registrosDoIndiceSaude', () => {
+  it('a linha da saúde vira um registro com as três colunas, e as da educação ficam de fora', () => {
+    const { registros, erros } = registrosDoIndiceSaude(anexo14Coerente());
+
+    expect(erros).toEqual([]);
+    expect(registros).toEqual([
+      expect.objectContaining({
+        id: COD_CONTA_DA_SAUDE,
+        cod_conta: COD_CONTA_DA_SAUDE,
+        colunas: {
+          [COLUNAS_DO_RREO.valor]: 900.5,
+          [COLUNAS_DO_RREO.minimo]: 15,
+          [COLUNAS_DO_RREO.percentual]: 19.5,
+        },
+      }),
+    ]);
+  });
+
+  it('a linha de 2017, com "Oúblicos" no texto, é achada pelo cod_conta', () => {
+    const { registros } = registrosDoIndiceSaude(
+      contaDoRreo(CONTA_DA_SAUDE_2017, 1, 2, 15, { cod_conta: COD_CONTA_DA_SAUDE }),
+    );
+
+    expect(registros.map((r) => r.id)).toEqual([COD_CONTA_DA_SAUDE]);
+  });
+
+  it('texto que cita a saúde com cod_conta desconhecido segue adiante, para a normalização recusar', () => {
+    const { registros } = registrosDoIndiceSaude(contaDoRreo(CONTA_DA_SAUDE, 1, 2, 15, { cod_conta: 'OutraConta' }));
+
+    expect(registros.map((r) => r.id)).toEqual(['OutraConta']);
+  });
+
+  it('anexo sem a linha da saúde não vira registro, como o de 2019', () => {
+    expect(registrosDoIndiceSaude(linhasDeOutrosAssuntos())).toEqual({ registros: [], erros: [] });
+  });
+
+  it('a mesma coluna repetida na linha é erro, sem escolher um dos valores', () => {
+    const { erros } = registrosDoIndiceSaude([
+      ...contaDaSaude(),
+      itemDoRreo(CONTA_DA_SAUDE, COLUNAS_DO_RREO.valor, 2, { cod_conta: COD_CONTA_DA_SAUDE }),
+    ]);
+
+    expect(erros).toEqual([`coluna "${COLUNAS_DO_RREO.valor}" repetida em "${COD_CONTA_DA_SAUDE}"`]);
+  });
+});
+
+describe('normalizarIndiceSaude', () => {
+  const registroDe = (itens = contaDaSaude(20123456.78, 22.41)) => registrosDoIndiceSaude(itens).registros[0]!;
+
+  it('a linha da saúde vira indice_saude de Orleans, com valor e percentual em texto decimal', () => {
+    expect(normalizarIndiceSaude(registroDe())).toEqual({
+      idExterno: '4211702::indice_saude:2025',
+      periodo: '2025',
+      indicador: 'indice_saude',
+      lugar: '4211702',
+      recorte: '',
+      valor: '20123456.78',
+      percentual: '22.41',
+    });
+  });
+
+  it('o texto de 2017 com erro de digitação é aceito pelo cod_conta certo', () => {
+    const registro = registroDe(
+      contaDoRreo(CONTA_DA_SAUDE_2017, 9123456.71, 21.18, 15, { cod_conta: COD_CONTA_DA_SAUDE, exercicio: 2017 }),
+    );
+
+    expect(normalizarIndiceSaude(registro)).toMatchObject({
+      periodo: '2017',
+      valor: '9123456.71',
+      percentual: '21.18',
+    });
+  });
+
+  it('cod_conta desconhecido lança citando o código, sem adivinhar', () => {
+    const registro = registroDe(contaDoRreo(CONTA_DA_SAUDE, 1, 2, 15, { cod_conta: 'OutraConta' }));
+
+    expect(() => normalizarIndiceSaude(registro)).toThrow('cod_conta da saúde desconhecido: "OutraConta"');
+  });
+
+  it('linha sem a coluna do percentual lança, em vez de gravar nulo', () => {
+    const registro = registroDe([
+      itemDoRreo(CONTA_DA_SAUDE, COLUNAS_DO_RREO.valor, 10, { cod_conta: COD_CONTA_DA_SAUDE }),
+    ]);
+
+    expect(() => normalizarIndiceSaude(registro)).toThrow(`indice_saude sem a coluna "${COLUNAS_DO_RREO.percentual}"`);
+  });
+
+  it('ente diferente de Orleans lança', () => {
+    const registro = registroDe(contaDaSaude(1, 2, { cod_ibge: 4200000 }));
+
+    expect(() => normalizarIndiceSaude(registro)).toThrow('ente 4200000 recebido');
   });
 });

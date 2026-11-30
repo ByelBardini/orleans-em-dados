@@ -259,6 +259,83 @@ export default function Metodologia() {
             <li>Nome, CPF, número de inscrição e valor individual nunca entram no banco.</li>
           </ul>
 
+          <h2>Saúde: o mínimo de 15%</h2>
+          <p>
+            A Lei Complementar 141, de 2012 (LC 141), manda o município aplicar em ações e serviços públicos de saúde
+            pelo menos 15% da receita de impostos e das transferências constitucionais. O número vem do demonstrativo
+            que a Prefeitura declara ao SIOPS, do Ministério da Saúde, no último bimestre do ano: a receita de impostos
+            (a base), o valor aplicado, o mínimo em reais e o percentual.
+          </p>
+          <p>
+            Nem toda despesa com saúde conta para o mínimo. As despesas não computadas são as pagas com transferências
+            do SUS, da União e do Estado, e com outros recursos: entram na despesa total com saúde, mas não no
+            percentual. Até 2019, o demonstrativo seguia outra regra e não trazia o mínimo em reais.
+          </p>
+
+          <h2>Saúde: SIOPS e SICONFI</h2>
+          <p>
+            O valor aplicado e o percentual também saem no Anexo 14 do RREO, no SICONFI. Quando o valor é o mesmo ao
+            centavo, o ano leva o selo “conferido com o SICONFI”. O SIOPS publica o percentual truncado e o SICONFI,
+            arredondado: com o mesmo valor, os dois podem diferir em 0,01 ponto, e isso não é diferença. O SICONFI não
+            tem o índice de 2018 e de 2019: nesses anos, o SIOPS fica em fonte única. Quando as fontes diferem, os dois
+            valores vão para <a href="/discrepancias">Discrepâncias</a>.
+          </p>
+
+          <h2>Saúde: o gasto da função 10</h2>
+          <p>
+            O gasto com saúde é a função 10 da DCA, no SICONFI. De 2021 em diante, ele é conferido com a soma das ações
+            do Fundo Municipal de Saúde no Portal da Transparência, nas três etapas, ao centavo: o selo diz “conferido
+            com o Portal da Transparência”. Antes de 2021, o Portal da Transparência não publica a despesa do Fundo, e o
+            gasto fica em fonte única. O gasto por morador divide pela população do IBGE no ano.
+          </p>
+
+          <h2>Saúde: visões que não se somam</h2>
+          <ul>
+            <li>
+              A despesa total com saúde do SIOPS e a função 10 da DCA são conceitos diferentes: ficam lado a lado em
+              Discrepâncias, nunca somados.
+            </li>
+            <li>
+              Os repasses do Fundo Nacional de Saúde são caixa (quando o dinheiro chega); o SIOPS conta a receita do
+              exercício. Os dois não se somam nem se conferem.
+            </li>
+            <li>
+              As internações são as de quem mora em Orleans, onde quer que tenham sido feitas. A contagem por local de
+              internação é outra visão e não aparece.
+            </li>
+          </ul>
+
+          <h2>Saúde: mortalidade em 5 anos</h2>
+          <p>
+            Em Orleans nascem poucas centenas de crianças por ano, e um óbito a mais ou a menos muda muito a taxa de um
+            ano. Por isso o número principal é a taxa de 5 anos: soma os óbitos de menores de 1 ano e os nascidos vivos
+            do período e divide uma vez, nunca a média das taxas de cada ano. O ano a ano fica a um clique, com o aviso.
+          </p>
+
+          <h2>Saúde: dado preliminar</h2>
+          <p>
+            O SIM e o SINASC fecham cada ano com atraso: os anos mais recentes são preliminares, como o próprio DATASUS
+            declara. O painel mostra o dado preliminar com o aviso escrito de que pode mudar, e a coleta seguinte troca
+            o número quando o ano fecha.
+          </p>
+
+          <h2>Saúde: IBGE e CNES são checagem</h2>
+          <p>
+            O IBGE publica a mortalidade infantil feita com os mesmos dados do DATASUS, e o relatório da atenção
+            primária sai das equipes do CNES. Como são a mesma base republicada, a igualdade não vira selo de conferido:
+            serve de checagem da conta, e a diferença, se houver, vai para Discrepâncias.
+          </p>
+
+          <h2>Saúde: o que não é publicado</h2>
+          <ul>
+            <li>Nenhum microdado entra no banco nem no código: só contagens que as próprias fontes publicam.</li>
+            <li>
+              Nenhum corte por sexo, idade ou causa com menos de 5 pessoas: o cruzamento identificaria a família num
+              município pequeno.
+            </li>
+            <li>A lista de estabelecimentos do CNES não aparece: há consultórios de pessoa física.</li>
+          </ul>
+
           <h2>Receita bruta e anos só do Portal da Transparência</h2>
           <p>
             Até 2019, o Portal da Transparência publica a receita bruta, antes da dedução do FUNDEB: o código traz um

@@ -44,9 +44,14 @@ const AREAS = [
     destino: '/educacao',
     texto: 'Se as crianças aprendem, quem dá aula e quanto a Prefeitura gasta.',
   },
+  {
+    nome: 'Saúde',
+    destino: '/saude',
+    texto: 'Se a Prefeitura aplica o mínimo da lei, o pré-natal, os partos e a atenção primária.',
+  },
 ];
 
-const EM_BREVE = ['Saúde', 'Saneamento'];
+const EM_BREVE = ['Saneamento'];
 
 const rotuloDoPonto = ({ tipo, ano }: PontoDaPopulacao) => (tipo === 'censo' ? `Censo ${ano}` : `estimativa ${ano}`);
 

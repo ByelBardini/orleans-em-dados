@@ -55,11 +55,11 @@ describe('caminhoDoHashAntigo', () => {
 });
 
 describe('PAGINAS', () => {
-  it('são as dezesseis páginas, cada uma com caminho próprio', () => {
+  it('são as dezenove páginas, cada uma com caminho próprio', () => {
     const caminhos = PAGINAS.map((p) => p.caminho);
 
-    expect(caminhos).toHaveLength(16);
-    expect(new Set(caminhos).size).toBe(16);
+    expect(caminhos).toHaveLength(19);
+    expect(new Set(caminhos).size).toBe(19);
   });
 
   it('os caminhos são os do plano, com as áreas de primeiro nível na frente', () => {
@@ -77,6 +77,9 @@ describe('PAGINAS', () => {
       ['educacao-professores', '/educacao/professores-e-turmas', 'educacao'],
       ['educacao-dinheiro', '/educacao/dinheiro', 'educacao'],
       ['educacao-cidade', '/educacao/cidade-e-ensino-superior', 'educacao'],
+      ['saude', '/saude', 'saude'],
+      ['saude-dinheiro', '/saude/dinheiro', 'saude'],
+      ['saude-cuidado', '/saude/cuidado', 'saude'],
       ['discrepancias', '/discrepancias', 'discrepancias'],
       ['metodologia', '/sobre-os-dados', 'metodologia'],
       ['apoiar', '/apoiar', 'apoiar'],
@@ -98,13 +101,14 @@ describe('PAGINAS', () => {
     expect(p.descricao).not.toMatch(/R\$|\d/);
   });
 
-  it('as páginas de dados descritas como conjunto de dados são as cinco do plano', () => {
+  it('as páginas de dados descritas como conjunto de dados são as seis do plano', () => {
     expect(PAGINAS.filter((p) => p.dataset).map((p) => p.id)).toEqual([
       'conheca-orleans',
       'receitas',
       'despesas',
       'para-onde-vai',
       'educacao',
+      'saude',
     ]);
   });
 
@@ -115,12 +119,13 @@ describe('PAGINAS', () => {
     }
   });
 
-  it('o primeiro nível do menu são as seis áreas, sem a página Apoiar', () => {
+  it('o primeiro nível do menu são as sete áreas, sem a página Apoiar', () => {
     expect(PAGINAS.filter((p) => p.menu && p.area === p.id).map((p) => p.nome)).toEqual([
       'Início',
       'Conheça Orleans',
       'Finanças',
       'Educação',
+      'Saúde',
       'Discrepâncias',
       'Sobre os dados',
     ]);

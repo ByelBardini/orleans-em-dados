@@ -1,12 +1,13 @@
 // Monta as respostas da despesa por função: o valor é fonte única por função, e o nível da
-// conferência (`conferirFuncoes`) vale para o total e para a Legislativa. A função 12 tem conferência
-// própria com a Betha (`conferirGastoEducacao`).
+// conferência (`conferirFuncoes`) vale para o total e para a Legislativa. As funções 12 e 10 têm conferência
+// própria com a Betha (`conferirGastoEducacao`, `conferirGastoSaude`).
 import { populacaoDoAno, type Funcoes, type FuncoesSerie } from '@orleans-em-dados/contracts';
 import {
   conferirFuncoes,
   conferirGastoEducacao,
+  conferirGastoSaude,
   type ConferenciaDeFuncoes,
-  type ConferenciaDoGastoEducacao,
+  type ConferenciaDoGasto,
 } from '@orleans-em-dados/db/conferencias';
 import type { ColetaPublicada } from '../coletas/coletas.dao';
 import { populacaoPublicada } from '../municipio/municipio.service';
@@ -38,15 +39,16 @@ const nivelDe = (conferencia: ConferenciaDeFuncoes): Funcoes['conferencia'] =>
   conferencia.estado === 'sem_dca' ? 'sem_tce' : conferencia.estado;
 
 /** `sem_dca` aqui é DCA de exemplo: sem par, como o ano sem a Betha. */
-const nivelDaEducacao = (conferencia: ConferenciaDoGastoEducacao): Funcoes['conferenciaEducacao'] =>
+const nivelDaEducacao = (conferencia: ConferenciaDoGasto): Funcoes['conferenciaEducacao'] =>
   conferencia.estado === 'sem_dca' ? 'sem_betha' : conferencia.estado;
 
 export async function funcoesDoAno({ meta }: ColetaPublicada, ano: number): Promise<Funcoes> {
-  const [linhas, [total], conferencia, educacao, serie] = await Promise.all([
+  const [linhas, [total], conferencia, educacao, saude, serie] = await Promise.all([
     linhasDasFuncoes(ano),
     totaisDasFuncoes(ano),
     conferirFuncoes(ano),
     conferirGastoEducacao(ano),
+    conferirGastoSaude(ano),
     populacaoPublicada(),
   ]);
   const divisor = populacaoDoAno(serie, ano);
@@ -63,6 +65,8 @@ export async function funcoesDoAno({ meta }: ColetaPublicada, ano: number): Prom
       conferencia.estado === 'diferenca' ? { total: conferencia.total, legislativa: conferencia.legislativa } : null,
     conferenciaEducacao: nivelDaEducacao(educacao),
     diferencaEducacao: educacao.estado === 'diferenca' ? educacao.etapas : null,
+    conferenciaSaude: nivelDaEducacao(saude),
+    diferencaSaude: saude.estado === 'diferenca' ? saude.etapas : null,
     total: totais,
     divisor,
     porMorador: porMoradorDe(totais, populacao),
@@ -93,11 +97,16 @@ export async function serieDasFuncoes(): Promise<FuncoesSerie> {
     totais.map(async ({ ano, ...total }) => {
       const dasFuncoes = linhas.filter((l) => l.ano === ano && l.tipo === 'funcao');
       const camara = dasFuncoes.find((l) => l.codigo === CODIGO_DA_CAMARA);
-      const [conferencia, educacao] = await Promise.all([conferirFuncoes(ano), conferirGastoEducacao(ano)]);
+      const [conferencia, educacao, saude] = await Promise.all([
+        conferirFuncoes(ano),
+        conferirGastoEducacao(ano),
+        conferirGastoSaude(ano),
+      ]);
       return {
         ano,
         conferencia: nivelDe(conferencia),
         conferenciaEducacao: nivelDaEducacao(educacao),
+        conferenciaSaude: nivelDaEducacao(saude),
         total,
         funcoes: dasFuncoes
           .filter((l) => l.codigo !== CODIGO_DA_CAMARA)

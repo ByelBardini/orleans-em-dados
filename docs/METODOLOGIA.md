@@ -128,3 +128,11 @@ Conforme a seção 7.2 da [especificação](ESPECIFICACAO_TECNICA.md): `coletado
 `totalizador_conciliado` → `comparacao_externa_pendente` / `comparacao_externa_com_divergencia` /
 `comparacao_externa_conciliada`. As coletas seguem em `totalizador_conciliado`, que confirma só a extração. O nível que
 o público vê é o `conferido com o TCE-SC`, calculado número a número na consulta, sem mudar o status da coleta.
+
+## Saúde
+
+- **Mínimo de 15% (LC 141):** o valor aplicado, a receita de impostos (a base) e o mínimo em reais vêm do demonstrativo que a Prefeitura declara ao SIOPS no 6º bimestre. O ano com o mesmo valor aplicado no RREO Anexo 14 do SICONFI leva "conferido com o SICONFI"; o SIOPS trunca o percentual e o SICONFI arredonda, e a diferença de até 0,01 ponto não conta. 2018 e 2019 não têm o Anexo 14: fonte única.
+- **Gasto com saúde:** a função 10 da DCA, conferida com a soma das ações do Fundo Municipal de Saúde no Portal da Transparência, nas três etapas, de 2021 em diante. A despesa total com saúde do SIOPS é outro conceito: fica lado a lado em Discrepâncias.
+- **Repasses do FNS:** caixa, não receita do exercício; não se somam ao SIOPS.
+- **Cuidado:** SINASC, SIM, CNES e SIH do DATASUS, o relatório da atenção primária e a ANS. Lugar só onde a própria fonte publica o agregado: nenhuma soma de municípios. A mortalidade infantil é dita em 5 anos (óbitos e nascidos somados, nunca a média das taxas). O ano preliminar sai com o aviso.
+- **Privacidade:** nenhum microdado; nenhum corte por sexo, idade ou causa com célula abaixo de 5; a lista de estabelecimentos do CNES não é publicada.

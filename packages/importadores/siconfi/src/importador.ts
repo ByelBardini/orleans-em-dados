@@ -18,9 +18,12 @@ import {
   normalizarConta,
   normalizarIndice,
   registroDoItem,
+  normalizarIndiceSaude,
+  registrosDoIndiceSaude,
   registrosDosIndices,
   type LinhaDeFuncao,
   type LinhaDeIndice,
+  type LinhaDoIndiceSaude,
 } from './normalizar';
 
 // Só as três etapas fecham com a soma das funções; a inscrição de restos a pagar fica guardada, sem validação.
@@ -120,13 +123,51 @@ function consultaDeIndices(cliente: ClienteSiconfi): ConsultaImportada<LinhaDeIn
   };
 }
 
+// A linha da saúde do mesmo anexo, em saude_financas. Ano sem ela (2018, 2019) é lote rejeitado, não falha.
+function validarIndiceSaude(_coleta: Coleta, linhas: readonly LinhaDoIndiceSaude[]): Validacao {
+  if (linhas.length === 0) return { conferencia: [], erros: ['indice_saude: o Anexo 14 não traz a linha'] };
+  if (linhas.length > 1) return { conferencia: [], erros: [`indice_saude: o Anexo 14 traz ${linhas.length} linhas`] };
+  return { conferencia: [], erros: [] };
+}
+
+function consultaDoIndiceSaude(cliente: ClienteSiconfi): ConsultaImportada<LinhaDoIndiceSaude> {
+  return {
+    id: 900203,
+    chave: 'siconfi_saude',
+    tabela: tabelas.saudeFinancas,
+    async coletar({ ano }) {
+      const itens = await cliente.rreo(ano);
+      const { registros, erros } = registrosDoIndiceSaude(itens);
+      const fora = new Set(
+        itens
+          .filter((i) => i.exercicio !== ano || i.periodo !== SICONFI_RREO.periodo)
+          .map((i) => `item do exercício ${String(i.exercicio)} e período ${String(i.periodo)} na coleta de ${ano}`),
+      );
+      return {
+        filtro: {
+          an_exercicio: ano,
+          nr_periodo: SICONFI_RREO.periodo,
+          co_tipo_demonstrativo: SICONFI_RREO.demonstrativo,
+          no_anexo: SICONFI_RREO.anexo,
+          id_ente: SICONFI.ente,
+        },
+        totalHits: registros.length,
+        registros,
+        erros: [...fora, ...erros],
+      };
+    },
+    normalizar: normalizarIndiceSaude,
+    validar: validarIndiceSaude,
+  };
+}
+
 const ultimoExercicioComDca = (agora: Date) =>
   agora.getUTCMonth() > ULTIMO_MES_SEM_A_DCA ? agora.getUTCFullYear() - 1 : agora.getUTCFullYear() - 2;
 
 export function criarImportadorSiconfi({
   cliente = new SiconfiClienteHttp(),
 }: { cliente?: ClienteSiconfi } = {}): Importador {
-  const consultas = [consultaDeFuncoes(cliente), consultaDeIndices(cliente)];
+  const consultas = [consultaDeFuncoes(cliente), consultaDeIndices(cliente), consultaDoIndiceSaude(cliente)];
   return {
     id: 'siconfi',
     fonte: 'siconfi',

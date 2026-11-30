@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Saúde em Orleans: resumo, proposta A</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.raiz{--papel:#1a1815;--tinta:#ece5d6;--vermelho:#ec7a64;--verde:#7cc58f;--apagado:#bdb5a6;--trilho:#38332c;--regua:#4a443b;--pontilhado:#6e675b;--realce:#26231f;background:var(--papel);color:var(--tinta);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;line-height:1.5;min-height:100%}
+.raiz.claro{--papel:#efeadf;--tinta:#1c1a17;--vermelho:#b52d1b;--verde:#2c6e3f;--apagado:#47433c;--trilho:#d8d1c2;--regua:#b9b09e;--pontilhado:#a39b8a;--realce:#e6e0d2}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.rotulo{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--apagado)}
+a{color:var(--tinta)}a:hover{color:var(--vermelho)}
+</style>
+</helmet>
+<div class="{{ classeDaRaiz }}">
+<div style="max-width: 1440px; box-sizing: border-box; padding: 24px clamp(16px, 3vw, 48px) 64px; display: flex; flex-direction: column; gap: 32px">
+
+<header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--regua)">
+<span class="rotulo">Caderno de Saúde</span>
+<nav aria-label="Abas da Saúde" style="display: flex; gap: 20px; font-size: 13px">
+<a href="#" aria-current="page" style="text-decoration: none; font-weight: 600; border-bottom: 2px solid var(--vermelho); padding-bottom: 2px">Resumo</a>
+<a href="#" style="text-decoration: none; color: var(--apagado)">Dinheiro</a>
+<a href="#" style="text-decoration: none; color: var(--apagado)">Cuidado</a>
+</nav>
+</header>
+
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 760px">
+<h1 class="serif" style="margin: 0; font-size: 56px; line-height: 1">Saúde em Orleans</h1>
+<p style="margin: 0; color: var(--apagado)">Se a Prefeitura aplica o mínimo que a lei manda, quanto gasta, de onde vem o dinheiro e o que isso significa no cuidado. Cada número diz o ano e a fonte.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start">
+
+<section aria-labelledby="pergunta-minimo" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px; border-top: 2px solid var(--tinta); padding-top: 20px">
+<div style="display: flex; justify-content: space-between; gap: 16px; align-items: baseline">
+<span class="rotulo">O mínimo da lei · 2025</span>
+<span class="rotulo" style="display: inline-flex; gap: 6px; align-items: center"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="none" stroke="currentColor"></circle><path d="M3.5 6h5" stroke="currentColor"></path></svg>fonte única</span>
+</div>
+<h2 id="pergunta-minimo" class="serif" style="margin: 0; font-size: 40px; line-height: 1.05">A Prefeitura cumpre o mínimo da saúde?</h2>
+<div style="display: flex; gap: 24px; align-items: baseline; flex-wrap: wrap">
+<span class="serif" style="font-size: 96px; line-height: .9">Sim.</span>
+<div style="display: flex; flex-direction: column; gap: 4px; max-width: 420px">
+<span class="mono" style="font-size: 44px; line-height: 1; color: var(--vermelho)">24,57%</span>
+<span style="color: var(--apagado)">da receita de impostos foi aplicada em saúde em 2025. A LC 141 manda aplicar pelo menos 15%.</span>
+</div>
+</div>
+
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 8px">
+<figcaption class="rotulo">Percentual aplicado, 2016 a 2025</figcaption>
+<div style="position: relative; height: 200px; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px; align-items: end; border-bottom: 1px solid var(--regua)">
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 50%; border-top: 1px dashed var(--apagado)"></div>
+<span class="mono" style="position: absolute; right: 0; bottom: calc(50% + 4px); font-size: 11px; color: var(--apagado); background: var(--papel); padding-left: 6px">mínimo 15%</span>
+<sc-for list="{{ colunas }}" as="c" hint-placeholder-count="10">
+<div style="height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 4px">
+<span class="mono" style="font-size: 11px; text-align: center; color: {{ c.corDoTexto }}">{{ c.rotulo }}</span>
+<div style="height: {{ c.altura }}%; background: {{ c.cor }}"></div>
+</div>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ colunas }}" as="c" hint-placeholder-count="10">
+<span class="mono" style="font-size: 11px; text-align: center; color: var(--apagado)">{{ c.ano }}</span>
+</sc-for>
+</div>
+</figure>
+<p style="margin: 0; font-size: 13px; color: var(--apagado)">Fonte: SIOPS, demonstrativo da LC 141, 6º bimestre. <a href="#">Ver Dinheiro →</a></p>
+</section>
+
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column">
+
+<article aria-labelledby="r-gasto" style="border-top: 1px solid var(--regua); padding: 16px 0; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; gap: 12px"><h3 id="r-gasto" class="rotulo" style="margin: 0">Gasto por morador · 2025</h3><span class="rotulo" style="display: inline-flex; gap: 6px; align-items: center"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="none" stroke="currentColor"></circle><path d="M3.6 6.2l1.7 1.6 3.2-3.4" fill="none" stroke="currentColor"></path></svg>conferido com a Betha</span></div>
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px">
+<span class="mono" style="font-size: 32px; line-height: 1">R$ 1.717,17</span>
+<svg viewBox="0 0 100 30" preserveAspectRatio="none" style="width: 140px; height: 32px; overflow: visible" role="img" aria-label="Gasto por morador de 2015 a 2025, em alta"><path d="{{ linhaDoGasto }}" fill="none" stroke="var(--vermelho)" stroke-width="1.5" vector-effect="non-scaling-stroke"></path></svg>
+</div>
+<p style="margin: 0; font-size: 13px; color: var(--apagado)">R$ 42,4 milhões liquidados na função 10. Era R$ 635,47 em 2015 (valores do ano, sem correção).</p>
+</article>
+
+<article aria-labelledby="r-origem" style="border-top: 1px solid var(--regua); padding: 16px 0; display: flex; flex-direction: column; gap: 8px">
+<h3 id="r-origem" class="rotulo" style="margin: 0">De onde vem o dinheiro · 2025</h3>
+<span class="mono" style="font-size: 32px; line-height: 1">56,7% <span style="font-size: 15px; color: var(--apagado)">recursos próprios</span></span>
+<div role="img" aria-label="56,7% recursos próprios e 43,3% transferências do SUS e outras fontes" style="display: flex; height: 10px">
+<div style="width: 56.7%; background: var(--vermelho)"></div>
+<div style="width: 43.3%; background: var(--regua)"></div>
+</div>
+<p style="margin: 0; font-size: 13px; color: var(--apagado)">De R$ 43,7 milhões de despesa total com saúde. O resto veio de transferências do SUS e de outras fontes.</p>
+</article>
+
+<article aria-labelledby="r-prenatal" style="border-top: 1px solid var(--regua); padding: 16px 0; display: flex; flex-direction: column; gap: 8px">
+<h3 id="r-prenatal" class="rotulo" style="margin: 0">Pré-natal com 7 ou mais consultas · 2024</h3>
+<span class="mono" style="font-size: 32px; line-height: 1">85,8% <span style="font-size: 15px; color: var(--apagado)">279 de 325 nascidos</span></span>
+<div style="position: relative; height: 18px" role="img" aria-label="Orleans 85,8%, Região 85,4%, Santa Catarina 84,3%, Brasil 79,1%">
+<div style="position: absolute; left: 0; right: 0; top: 8px; height: 1px; background: var(--regua)"></div>
+<sc-for list="{{ pontosPreNatal }}" as="p" hint-placeholder-count="4">
+<div style="position: absolute; left: {{ p.x }}%; top: {{ p.topo }}px; width: {{ p.tam }}px; height: {{ p.tam }}px; margin-left: -{{ p.meio }}px; border-radius: 50%; background: {{ p.cor }}"></div>
+</sc-for>
+</div>
+<p class="mono" style="margin: 0; font-size: 12px; color: var(--apagado)"><span style="color: var(--vermelho)">● Orleans 85,8</span> · Região 85,4 · SC 84,3 · Brasil 79,1</p>
+</article>
+
+<article aria-labelledby="r-mortalidade" style="border-top: 1px solid var(--regua); padding: 16px 0; display: flex; flex-direction: column; gap: 8px">
+<h3 id="r-mortalidade" class="rotulo" style="margin: 0">Mortalidade infantil · 2022 a 2026</h3>
+<span class="mono" style="font-size: 32px; line-height: 1">9,94 <span style="font-size: 15px; color: var(--apagado)">por mil nascidos · 14 em 1.408</span></span>
+<div style="position: relative; height: 18px" role="img" aria-label="Orleans 9,94, Região 9,42, Santa Catarina 9,69, Brasil 12,44 por mil">
+<div style="position: absolute; left: 0; right: 0; top: 8px; height: 1px; background: var(--regua)"></div>
+<sc-for list="{{ pontosMortalidade }}" as="p" hint-placeholder-count="4">
+<div style="position: absolute; left: {{ p.x }}%; top: {{ p.topo }}px; width: {{ p.tam }}px; height: {{ p.tam }}px; margin-left: -{{ p.meio }}px; border-radius: 50%; background: {{ p.cor }}"></div>
+</sc-for>
+</div>
+<p class="mono" style="margin: 0; font-size: 12px; color: var(--apagado)"><span style="color: var(--vermelho)">● Orleans 9,94</span> · Região 9,42 · SC 9,69 · Brasil 12,44</p>
+<p style="margin: 0; font-size: 13px; color: var(--apagado)">2025 e 2026 são preliminares e podem mudar.</p>
+</article>
+
+<article aria-labelledby="r-aps" style="border-top: 1px solid var(--regua); border-bottom: 1px solid var(--regua); padding: 16px 0; display: flex; flex-direction: column; gap: 8px">
+<h3 id="r-aps" class="rotulo" style="margin: 0">Cobertura da atenção primária · 08/2026</h3>
+<span class="mono" style="font-size: 32px; line-height: 1">127,6% <span style="font-size: 15px; color: var(--apagado)">9 equipes de saúde da família</span></span>
+<p class="mono" style="margin: 0; font-size: 12px; color: var(--apagado)"><span style="color: var(--vermelho)">● Orleans 127,6</span> · SC 113,2 · Brasil 98,8</p>
+<p style="margin: 0; font-size: 13px; color: var(--apagado)">Passa de 100% porque conta a capacidade das equipes, não as pessoas atendidas. <a href="#">Ver Cuidado →</a></p>
+</article>
+
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const minimo = [[2016, 28.04], [2017, 26.01], [2018, 24.05], [2019, 23.42], [2020, 18.46], [2021, 24.65], [2022, 22.57], [2023, 25.44], [2024, 22.63], [2025, 24.57]];
+    const colunas = minimo.map(([ano, v], i) => ({
+      ano: String(ano),
+      rotulo: v.toFixed(1).replace('.', ','),
+      altura: (v / 30 * 82).toFixed(1),
+      cor: i === minimo.length - 1 ? 'var(--vermelho)' : 'var(--regua)',
+      corDoTexto: i === minimo.length - 1 ? 'var(--vermelho)' : 'var(--apagado)',
+    }));
+    const gasto = [635.47, 694.25, 695.45, 805.81, 911.35, 1129.87, 1168.01, 1165, 1295.72, 1606.98, 1717.17];
+    const linha = (vals, min, max) => vals.map((v, i) => (i ? 'L' : 'M') + (i / (vals.length - 1) * 100).toFixed(2) + ' ' + (30 - (v - min) / (max - min) * 30).toFixed(2)).join(' ');
+    const pontos = (lugares, min, max) => lugares.map(([nome, v]) => {
+      const orleans = nome === 'Orleans';
+      const tam = orleans ? 12 : 8;
+      return { nome, x: ((v - min) / (max - min) * 100).toFixed(1), tam, meio: tam / 2, topo: 9 - tam / 2, cor: orleans ? 'var(--vermelho)' : 'var(--apagado)' };
+    });
+    return {
+      classeDaRaiz: 'raiz ' + tema,
+      colunas,
+      linhaDoGasto: linha(gasto, 600, 1750),
+      pontosPreNatal: pontos([['Brasil', 79.1], ['Santa Catarina', 84.3], ['Região', 85.4], ['Orleans', 85.8]], 75, 90),
+      pontosMortalidade: pontos([['Região', 9.42], ['Santa Catarina', 9.69], ['Brasil', 12.44], ['Orleans', 9.94]], 8, 14),
+    };
+  }
+}
+</script>
+</body>
+</html>

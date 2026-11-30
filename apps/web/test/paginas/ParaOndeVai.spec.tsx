@@ -134,6 +134,24 @@ describe('Para onde vai: selo da Educação', () => {
   });
 });
 
+describe('Para onde vai: selo da Saúde', () => {
+  it('conferida, a linha da função 10 leva "conferido com o Portal da Transparência", e a da Educação não', async () => {
+    await abrir({ ano2025: { ...COM_PEQUENAS(), conferenciaSaude: 'conferido' } });
+
+    expect(linhaDa(/Saúde/)).toHaveTextContent(CONFERIDO_COM_BETHA);
+    expect(linhaDa(/Educação/)).not.toHaveTextContent(CONFERIDO_COM_BETHA);
+  });
+
+  it.each(['diferenca', 'sem_betha'] as const)(
+    'com %s, a linha da função 10 fica sem o selo',
+    async (conferenciaSaude) => {
+      await abrir({ ano2025: { ...COM_PEQUENAS(), conferenciaSaude } });
+
+      expect(linhaDa(/Saúde/)).not.toHaveTextContent(CONFERIDO_COM_BETHA);
+    },
+  );
+});
+
 describe('Para onde vai: selos por nível', () => {
   it('total leva "conferido com o TCE-SC", e nenhuma função leva', async () => {
     await abrir();

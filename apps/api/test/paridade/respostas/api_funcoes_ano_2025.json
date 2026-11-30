@@ -27,6 +27,30 @@
     "diferenca": null,
     "conferenciaEducacao": "conferido",
     "diferencaEducacao": null,
+    "conferenciaSaude": "diferenca",
+    "diferencaSaude": [
+      {
+        "etapa": "empenhado",
+        "dca": 15000,
+        "betha": 0,
+        "diferenca": 15000,
+        "maior": "dca"
+      },
+      {
+        "etapa": "liquidado",
+        "dca": 0,
+        "betha": 0,
+        "diferenca": 0,
+        "maior": null
+      },
+      {
+        "etapa": "pago",
+        "dca": 0,
+        "betha": 0,
+        "diferenca": 0,
+        "maior": null
+      }
+    ],
     "total": {
       "empenhado": 195000,
       "liquidado": 120000,

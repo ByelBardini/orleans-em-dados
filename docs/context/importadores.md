@@ -1,6 +1,6 @@
 # Importadores
 
-Coleta das fontes externas, gravação e publicação. Um pacote por fonte em `packages/importadores/<fonte>/`, sobre o contrato de `packages/importadores/nucleo/`; `apps/worker` agenda as rodadas e traz a CLI. Fontes: [betha.md](betha.md), [tcesc.md](tcesc.md), [ibge.md](ibge.md), [siconfi.md](siconfi.md), [educacao.md](educacao.md).
+Coleta das fontes externas, gravação e publicação. Um pacote por fonte em `packages/importadores/<fonte>/`, sobre o contrato de `packages/importadores/nucleo/`; `apps/worker` agenda as rodadas e traz a CLI. Fontes: [betha.md](betha.md), [tcesc.md](tcesc.md), [ibge.md](ibge.md), [siconfi.md](siconfi.md), [educacao.md](educacao.md), [saude.md](saude.md) (SIOPS, DATASUS, FNS, ANS em `packages/importadores/saude/`).
 
 ## O contrato (`packages/importadores/nucleo`)
 
@@ -24,7 +24,7 @@ Status da execução, em `execucoes`: `em_andamento`, `sucesso`, `rejeitada`, `f
 
 - `pnpm worker` — sobe o agendador. Cada importador é uma fila do pg-boss (`importador-<id>`), política `singleton` (uma rodada ativa por importador), com `schedule` no fuso `America/Sao_Paulo` e até 3 repetições com espera crescente a partir de 10 minutos.
 - `pnpm importar <betha|tcesc|ibge|siconfi> --ano 2025 [--consulta <chave>] [--json]` — roda à mão, sem fila. Com `--json`, salva o snapshot em `data/<fonte>/<consulta>-<ano>.json` (`.rejeitado.json` quando reprovado).
-- Agendas: Betha 3h, TCE-SC 4h, IBGE 5h e SICONFI 6h, todo dia. Histórico (`anosDaCarga`): Betha, as três consultas na janela inteira; TCE-SC a partir de `PRIMEIRO_EXERCICIO` ([contracts.md](contracts.md)), receitas 2018 e empenhos 2023; SICONFI até o último exercício com DCA (a mesma regra de `anosDaRodada`); IBGE sem histórico, porque o lote traz a série.
+- Agendas: Betha 3h, TCE-SC 4h, IBGE 5h e SICONFI 6h, todo dia. Histórico (`anosDaCarga`): Betha, as três consultas na janela inteira; TCE-SC a partir de `PRIMEIRO_EXERCICIO` ([contracts.md](contracts.md)), receitas 2018 e empenhos 2023; SICONFI até o último exercício com DCA (a mesma regra de `anosDaRodada`); IBGE sem histórico, porque o lote traz a série. SIOPS a partir de 2013 até o último exercício encerrado; FNS a partir de 2018. DATASUS e ANS: o lote também traz a série, mas a carga é o ano corrente, para a subida do worker rodar os dois logo depois do deploy, sem esperar a agenda semanal e a mensal.
 - INEP, SIOPE e MEC não têm agenda: `coletar` recusa, `pnpm extrair educacao` gera os snapshots e `pnpm importar --arquivo` os carrega ([educacao.md](educacao.md)).
 - `pnpm importar --arquivo <snapshot.json>`, `pnpm db:exemplos` — grava snapshots já existentes; exemplos fictícios só são publicados se não houver dado real para o ano.
 - `pnpm conferir --ano 2025 [--json]` — relatório da conferência no console.

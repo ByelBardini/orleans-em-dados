@@ -425,3 +425,47 @@ export const educacaoFinancas = pgTable(
     ),
   ],
 );
+
+// Saúde: contagem, taxa e percentual. `ano` é o do lote (exercício no SIOPS; ano da coleta no TabNet e na APS),
+// `periodo` é `AAAA` ou `AAAA-MM`. `lugar`: 4211702 Orleans, rs42015 Região de Saúde Carbonífera, 42 SC, 1 Brasil.
+// `preliminar` marca o ano que a fonte declara preliminar (SIM, SINASC). Vocabulário em docs/context/saude.md.
+export const saudeValores = pgTable(
+  'saude_valores',
+  {
+    coletaId: coletaId(),
+    idExterno: text('id_externo').notNull(),
+    ano: smallint('ano').notNull(),
+    periodo: text('periodo').notNull(),
+    indicador: text('indicador').notNull(),
+    lugar: text('lugar').notNull(),
+    recorte: text('recorte').notNull(),
+    valor: numeric('valor', { precision: 18, scale: 4 }),
+    texto: text('texto'),
+    unidade: text('unidade').notNull(),
+    preliminar: boolean('preliminar').notNull().default(false),
+  },
+  (t) => [
+    primaryKey({ name: 'saude_valores_pkey', columns: [t.coletaId, t.idExterno] }),
+    fkColeta('saude_valores', t.coletaId),
+  ],
+);
+
+// Saúde: dinheiro e índice legal (LC 141). `percentual` acompanha o valor quando a fonte o publica.
+export const saudeFinancas = pgTable(
+  'saude_financas',
+  {
+    coletaId: coletaId(),
+    idExterno: text('id_externo').notNull(),
+    ano: smallint('ano').notNull(),
+    periodo: text('periodo').notNull(),
+    indicador: text('indicador').notNull(),
+    lugar: text('lugar').notNull(),
+    recorte: text('recorte').notNull(),
+    valor: dinheiro('valor'),
+    percentual: numeric('percentual', { precision: 7, scale: 2 }),
+  },
+  (t) => [
+    primaryKey({ name: 'saude_financas_pkey', columns: [t.coletaId, t.idExterno] }),
+    fkColeta('saude_financas', t.coletaId),
+  ],
+);

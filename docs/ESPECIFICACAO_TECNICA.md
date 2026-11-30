@@ -34,16 +34,22 @@ As páginas de dados só exibem como número principal o que foi conferido entre
 5. **Conheça Orleans:** população em censos e estimativas, território, situação do domicílio, pirâmide etária, rendimento domiciliar e PIB, do IBGE, em fonte única, com a posição diante de Santa Catarina e do Brasil no que é comparável, no mesmo ano; crescimento dito entre censos; PIB per capita ao lado do rendimento, com a nota de que não é renda.
 6. **Para onde vai o dinheiro:** despesa por função da DCA Anexo I-E, de 2018 em diante, nas três etapas, com a participação sobre o total sem a Câmara, as subfunções e a série em valores nominais. Total conferido com o TCE-SC quando há coleta; cada função em fonte única; a Câmara à parte.
 7. **Educação:** caderno em sete abas (Resumo, Aprendizado, Acesso, Permanência, Professores e turmas, Dinheiro, Cidade e ensino superior), com INEP, SIOPE, MEC, IBGE e SICONFI, comparando Orleans, Santa Catarina e o Brasil rede com rede; abre na rede pública, cada bloco tem selo, fonte e ano, e nada é publicado por escola. A tabela SIOPE × SICONFI fica em Discrepâncias.
-8. **Metadados e transparência:** fonte, ID da consulta, URL de origem, filtro, exercício, data de coleta, entidade, versão do cálculo e nível da conferência.
+8. **Saúde:** caderno em três abas (Resumo, Dinheiro, Cuidado). Dinheiro: o mínimo de 15% da LC 141 pelo SIOPS, conferido com o RREO Anexo 14 do SICONFI; o gasto da função 10 da DCA, conferido com as ações do Fundo Municipal de Saúde na Betha de 2021 em diante; de onde vem o dinheiro; os indicadores do SIOPS; os repasses do FNS; as ações. Cuidado: nascimentos (SINASC), mortalidade infantil em janela de 5 anos (SIM e SINASC), atenção primária (relatório da APS), leitos e equipes (CNES), internações de residentes (SIH) e beneficiários de plano (ANS), com Orleans, a Região de Saúde Carbonífera, SC e o Brasil onde a fonte publica o agregado. Os casos de diferença ficam em Discrepâncias.
+9. **Metadados e transparência:** fonte, ID da consulta, URL de origem, filtro, exercício, data de coleta, entidade, versão do cálculo e nível da conferência.
 
 ### 2.2 Fora do escopo inicial / próximas etapas
 
-Saúde com indicadores legais, RCL e despesa de pessoal, dívida/restos a pagar, licitações, contratos, transferências, comparação entre municípios, correção pela inflação fora da aba Dinheiro da Educação (que já corrige o gasto e o investimento por aluno pelo IPCA médio) e despesa por função no ano em curso. Na educação, ficam para depois as séries de abandono, reprovação e formação, os anos de 2012 a 2019 no gráfico do mínimo, a infraestrutura das escolas e o custo por aluno comparado com outros lugares. Projetar a estrutura para acrescentá-los, sem misturar esses conceitos ao MVP.
+RCL e despesa de pessoal (RGF), dívida/restos a pagar, licitações, contratos, transferências, comparação entre municípios, correção pela inflação fora da aba Dinheiro da Educação (que já corrige o gasto e o investimento por aluno pelo IPCA médio) e despesa por função no ano em curso. Na saúde, ficam de fora a vacinação municipal (sem arquivo aberto depois de 2022), as internações sensíveis à atenção primária (exigem microdado do SIH), dengue, SRAG e estado nutricional (só microdado por caso), o Relatório Anual de Gestão (só PDF), a lista de estabelecimentos do CNES e o gasto do ano em curso. Na educação, ficam para depois as séries de abandono, reprovação e formação, os anos de 2012 a 2019 no gráfico do mínimo, a infraestrutura das escolas e o custo por aluno comparado com outros lugares. Projetar a estrutura para acrescentá-los, sem misturar esses conceitos ao MVP.
 
 ## 3. Inventário de fontes
 
 | Fonte                              | Papel no projeto                                                                                                               | Endereço                                                                    |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| SIOPS (Ministério da Saúde)        | **Integrado:** demonstrativo da LC 141 (6º bimestre) e indicadores municipais do TabNet; só http                               | http://siops.datasus.gov.br/                                                |
+| DATASUS, TabNet                    | **Integrado:** SINASC, SIM, CNES (equipes e leitos) e SIH (internações de residentes); Orleans é `176` nas bases de SC         | http://tabnet.datasus.gov.br/                                               |
+| Relatório da APS                   | **Integrado:** cobertura da atenção primária por competência (JSON sem documentação)                                           | https://relatorioaps.saude.gov.br/                                          |
+| Fundo Nacional de Saúde            | **Integrado:** repasses fundo a fundo por bloco e grupo, de 2018 em diante (caixa)                                             | https://consultafns.saude.gov.br/                                           |
+| ANS, dados abertos (PDA 047)       | **Integrado:** beneficiários de planos por município                                                                           | https://dadosabertos.ans.gov.br/                                            |
 | Betha — Transparência de Orleans   | **Dados operacionais principais** de Executivo, fundos e autarquias                                                            | https://transparencia.betha.cloud/#/mJRAZlfGu2RI9KNBWj49aw==/consulta/57140 |
 | API de consultas Betha             | Dados estruturados e totalizadores do portal; API interna observada, estabilidade a confirmar                                  | `https://api.transparencia.betha.cloud`                                     |
 | TCE-SC / Farol / e-Sfinge          | Conferência anual, tabelas por unidade gestora, incluindo Câmara                                                               | https://servicos.tcesc.tc.br/farol_externo/                                 |
@@ -399,6 +405,11 @@ Os arquivos de 2025 `fundo municipal de saude.xlsx` e `samae.xlsx` foram compara
 | Alfabetização, frequência, instrução, local da escola                       | IBGE, Censo                                                    | Sem conferência (fonte única)                                  | Partes = total na coleta, com tolerância de arredondamento da amostra. Meta nacional é referência   |
 | Procura por creche                                                          | MEC, Retrato 2025                                              | Sem conferência (fonte única)                                  | Sempre "a Prefeitura informou ao MEC"; fila em quantidade não tem número público                    |
 
+| Índice de 15% da saúde (aplicado e percentual) | SIOPS, demonstrativo da LC 141 | SICONFI, RREO Anexo 14 (`conferido com o SICONFI`) | Valor igual ao centavo e percentual a até 0,01 ponto (o SIOPS trunca); 2018 e 2019 sem o Anexo 14 |
+| Gasto com saúde (função 10) | SICONFI, DCA Anexo I-E | Betha `57170`, ações do Fundo Municipal de Saúde | Conferido nas três etapas de 2021 em diante; antes, fonte única |
+| Mínimo em reais, base, subfunções, transferências, indicadores do SIOPS, FNS | SIOPS, FNS | Sem conferência (fonte única) | Despesa total do SIOPS × função 10 vai para Discrepâncias, nunca somada; FNS é caixa |
+| Nascimentos, mortalidade, leitos, equipes, internações, APS, plano | DATASUS, relatório da APS, ANS | Não conta: IBGE e CNES republicam a mesma base (checagem) | Mortalidade em janela de 5 anos; preliminar com aviso; nenhum corte com célula abaixo de 5 |
+
 ### 7.2 Status de confiabilidade
 
 Status da coleta, que não muda com a conferência:
@@ -415,6 +426,8 @@ Nível que o público vê em cada número, calculado na consulta:
 - `conferido com o TCE-SC`: o valor que as duas fontes registram, ao centavo.
 - `conferido com a Betha até DD/MM`: ano em curso; valores do TCE-SC nos empenhos com par na Betha até o corte.
 - `conferido com a Betha`: sem data, a função 12 da DCA igual, ao centavo, à soma das ações de educação na Betha, nas três etapas. Só o total é conferido.
+- `conferido com o SICONFI`: o índice de saúde do SIOPS com o mesmo valor aplicado do RREO Anexo 14, e o percentual a até 0,01 ponto. A mortalidade infantil do IBGE e as equipes do CNES são a mesma base republicada: checagem, sem selo.
+- Dado preliminar (SIM e SINASC dos anos que o DATASUS declara preliminares): sai com o aviso escrito de que pode mudar.
 - `fonte única, sem conferência`: orçamento, órgão, Câmara, cada função da despesa, IBGE e, na educação, INEP, SIOPE e MEC; também a receita (2015 a 2017) e a despesa e os empenhos (2015 a 2022) da Betha nos anos que o Farol do TCE-SC não publica, com aviso no topo da página.
 - `aguardando TCE`: mês que o TCE-SC ainda não recebeu; é pendência, não diferença.
 
@@ -552,6 +565,7 @@ node -v
 - [ ] Os dados monetários são armazenados e exibidos sem erro de precisão, com negativos e nulos preservados.
 - [ ] Backend não expõe token OAuth ao navegador, nem a logs públicos.
 - [ ] Nenhum snapshot de educação traz nome, CPF, número de inscrição ou valor individual, e `pnpm extrair educacao varrer` diz 0 achados.
+- [ ] Nenhum microdado de saúde entra no banco nem no git, e nenhum corte por sexo, idade ou causa sai com célula abaixo de 5.
 
 ## 12. Convenções de engenharia e decisões a manter
 

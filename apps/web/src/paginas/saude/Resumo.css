@@ -1,0 +1,167 @@
+/* O Resumo da Saúde: a manchete do mínimo à esquerda e a lista das perguntas à direita; no celular, uma embaixo da
+   outra. O Vite junta tudo num CSS só: toda classe leva o prefixo `saude-resumo-`, e só tokens de styles.css. */
+
+.saude-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 48px;
+  align-items: flex-start;
+  margin-top: 24px;
+}
+
+.saude-resumo-manchete {
+  display: flex;
+  flex: 7 1 520px;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding-top: 16px;
+  border-top: 2px solid var(--tinta);
+}
+
+.saude-resumo-manchete h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+.saude-resumo-resposta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: baseline;
+}
+
+.saude-resumo-sim {
+  font-family: var(--serif);
+  font-size: clamp(64px, 9vw, 96px);
+  line-height: 0.9;
+}
+
+.saude-resumo-resposta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 420px;
+}
+
+.saude-resumo-numero {
+  margin: 0;
+  color: var(--vermelho);
+  font-family: var(--mono);
+  font-size: 44px;
+  line-height: 1;
+}
+
+.saude-resumo-lista {
+  display: flex;
+  flex: 5 1 380px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.saude-resumo-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0;
+  border-top: 1px solid var(--regua);
+}
+
+.saude-resumo-item:last-child {
+  border-bottom: 1px solid var(--regua);
+}
+
+.saude-resumo-cabeca {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.saude-resumo-item h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.saude-resumo-rotulo {
+  font-family: var(--mono);
+  font-size: var(--edu-rotulo);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--apagado);
+}
+
+.saude-resumo-numero-item {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 30px;
+  line-height: 1;
+}
+
+.saude-resumo-numero-item span {
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--apagado);
+}
+
+.saude-resumo-frase {
+  margin: 0;
+  font-size: var(--edu-texto);
+  color: var(--apagado);
+  text-wrap: pretty;
+}
+
+.saude-resumo-manchete .saude-resumo-frase {
+  color: var(--tinta);
+}
+
+.saude-resumo-pe {
+  margin: 0;
+  font-size: var(--edu-rotulo);
+}
+
+.saude-resumo-barra {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+}
+
+.saude-resumo-proprios {
+  background: var(--vermelho);
+}
+
+.saude-resumo-outros {
+  flex: 1;
+  background: var(--regua);
+}
+
+.saude-resumo-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 6px 0 0;
+  font-family: var(--mono);
+  font-size: var(--edu-rotulo);
+  color: var(--apagado);
+}
+
+.saude-resumo-legenda .orleans {
+  color: var(--vermelho);
+}
+
+/* As colunas do mínimo, mais baixas e no tom da régua, com o último ano em vermelho: a manchete é o número. */
+.saude-resumo-manchete .bpa-area {
+  height: 220px;
+}
+
+.saude-resumo-manchete .bpa-barra {
+  background: var(--regua);
+}
+
+.saude-resumo-manchete .bpa-coluna:last-child .bpa-barra {
+  background: var(--vermelho);
+}

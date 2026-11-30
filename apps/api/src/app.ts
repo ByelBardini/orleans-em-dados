@@ -14,7 +14,8 @@ import { rotasDeFuncoes } from './modules/funcoes/funcoes.routes';
 import { rotasDeImportacoes } from './modules/importacoes/importacoes.routes';
 import { rotasDoMunicipio } from './modules/municipio/municipio.routes';
 import { rotasDeReceitas } from './modules/receitas/receitas.routes';
-import { rotasDeSaude } from './modules/saude/saude.routes';
+import { rotasDoCadernoDeSaude } from './modules/saude/saude.routes';
+import { rotasDeSaude } from './modules/servico/saude.routes';
 import { anosDisponiveis } from './modules/coletas/coletas.dao';
 import { ehDaApi, registrarSite, type Exercicios } from './site/site';
 
@@ -89,6 +90,7 @@ export function criarApp(
   app.register(rotasDeFuncoes);
   app.register(rotasDeEducacao);
   app.register(rotasDeSaude(checarBanco));
+  app.register(rotasDoCadernoDeSaude);
   app.register(rotasDoApoio(apoio, codificarQr));
   return app;
 }

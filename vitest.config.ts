@@ -25,6 +25,7 @@ export default defineConfig({
       unidade('packages/importadores/ibge', 'importador-ibge'),
       unidade('packages/importadores/siconfi', 'importador-siconfi'),
       unidade('packages/importadores/educacao', 'importador-educacao'),
+      unidade('packages/importadores/saude', 'importador-saude'),
       unidade('apps/api'),
       unidade('apps/worker'),
       {

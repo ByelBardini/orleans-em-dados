@@ -59,17 +59,22 @@ export const linhasDeOutrosAssuntos = (campos: Partial<ItemDoRreo> = {}): ItemDo
     15,
     campos,
   ),
-  itemDoRreo(
-    'Despesas com Ações e Serviços Públicos de Saúde Executadas com Recursos de Impostos',
-    COLUNAS_DO_RREO.percentual,
-    19.5,
-    campos,
-  ),
 ];
 
-/** Anexo com as duas contas e as linhas de outros assuntos. */
+export const CONTA_DA_SAUDE = 'Despesas com Ações e Serviços Públicos de Saúde Executadas com Recursos de Impostos';
+// Em 2017 a fonte grafa "Oúblicos": a linha é achada pelo cod_conta, que é estável.
+export const CONTA_DA_SAUDE_2017 =
+  'Despesas com Ações e Serviços Oúblicos de Saúde Executadas com Recursos de Impostos';
+export const COD_CONTA_DA_SAUDE = 'AplicacaoTotalDasDespesasComAcoesEServicosPublicosDeSaude';
+
+/** As três colunas da linha da saúde, com o cod_conta da fonte. */
+export const contaDaSaude = (valor = 900.5, percentual = 19.5, campos: Partial<ItemDoRreo> = {}): ItemDoRreo[] =>
+  contaDoRreo(CONTA_DA_SAUDE, valor, percentual, 15, { cod_conta: COD_CONTA_DA_SAUDE, ...campos });
+
+/** Anexo com as contas da educação, a da saúde e as linhas de outros assuntos. */
 export const anexo14Coerente = ({ ano = 2025 } = {}): ItemDoRreo[] => [
   ...linhasDeOutrosAssuntos({ exercicio: ano }),
   ...contaDoRreo(CONTA_DA_EDUCACAO, 1500.25, 26.5, 25, { exercicio: ano }),
   ...contaDoRreo(CONTA_DO_FUNDEB, 800.75, 81.25, 70, { exercicio: ano }),
+  ...contaDaSaude(900.5, 19.5, { exercicio: ano }),
 ];

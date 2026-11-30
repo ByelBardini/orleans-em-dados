@@ -15,6 +15,7 @@ import {
   Quadros,
   SerieDoIdeb,
 } from '../../src/educacao/componentes';
+import { LUGARES_DA_SAUDE } from '../../src/educacao';
 import { seloAguardando } from '../../src/selos';
 
 const dados = (mudancas: Partial<ComparacaoDeEducacao> = {}): ComparacaoDeEducacao => ({
@@ -599,6 +600,132 @@ describe('SerieDoIdeb', () => {
       expect(screen.getByText('A escala vai de 3 a 8: não começa em zero.')).toBeInTheDocument();
     });
   });
+
+  describe('com os lugares da Saúde', () => {
+    const daSaude = [
+      {
+        lugar: 'orleans',
+        pontos: [
+          { ano: 2023, valor: 80 },
+          { ano: 2024, valor: 90 },
+          { ano: 2025, valor: 85 },
+        ],
+      },
+      {
+        lugar: 'regiao',
+        pontos: [
+          { ano: 2023, valor: 70 },
+          { ano: 2024, valor: 72 },
+          { ano: 2025, valor: 74 },
+        ],
+      },
+      {
+        lugar: 'santaCatarina',
+        pontos: [
+          { ano: 2023, valor: 60 },
+          { ano: 2024, valor: 61 },
+          { ano: 2025, valor: 62 },
+        ],
+      },
+      {
+        lugar: 'brasil',
+        pontos: [
+          { ano: 2023, valor: null },
+          { ano: 2024, valor: null },
+          { ano: 2025, valor: null },
+        ],
+      },
+    ];
+    const comSaude = (extra: Partial<Parameters<typeof SerieDoIdeb>[0]> = {}) =>
+      render(
+        <SerieDoIdeb
+          series={daSaude}
+          lugares={LUGARES_DA_SAUDE}
+          descricao="Pré-natal"
+          unidade="%"
+          casas={1}
+          escala={{ min: 0, max: 100 }}
+          {...extra}
+        />,
+      );
+
+    it('a região entra como quarto lugar, na tabela e na dica', async () => {
+      const { container } = comSaude();
+
+      expect(
+        within(screen.getByRole('table', { name: 'Pré-natal' }))
+          .getAllByRole('columnheader')
+          .map((c) => c.textContent),
+      ).toEqual(['Ano', 'Orleans', 'Região de Saúde Carbonífera', 'Santa Catarina']);
+      await userEvent.hover(zona(container, 2024));
+      expect(container.querySelector('.ideb-dica')).toHaveTextContent('Região de Saúde Carbonífera72,0%');
+      expect(container.querySelectorAll('polyline.regiao')).toHaveLength(1);
+    });
+
+    it('lugar sem nenhum valor fica fora da figura, da tabela e dos valores escritos', () => {
+      const { container } = comSaude();
+
+      expect(container.querySelector('polyline.brasil')).toBeNull();
+      expect(screen.queryByText(/^Brasil/)).toBeNull();
+    });
+
+    it('`formatar` escreve os valores em reais na tabela e no ano escolhido', () => {
+      comSaude({ formatar: (v) => `R$ ${v}` });
+
+      expect(screen.getByText('Orleans R$ 85')).toBeInTheDocument();
+      expect(linhasDa(screen.getByRole('table', { name: 'Pré-natal' }))[0]).toEqual([
+        '2023',
+        'R$ 80',
+        'R$ 70',
+        'R$ 60',
+      ]);
+    });
+
+    it('a referência fica na altura do valor, escrita com o rótulo', () => {
+      const { container } = comSaude({ referencia: { valor: 15, rotulo: 'Mínimo da LC 141' } });
+
+      expect(container.querySelector('.ideb-referencia')).toHaveStyle({ bottom: '15%' });
+      expect(screen.getByText('Mínimo da LC 141: 15,0%')).toBeInTheDocument();
+    });
+
+    it('a faixa sombreia desde o ano dela e escreve o rótulo na tabela e no ano escolhido', () => {
+      const { container } = comSaude({ faixa: { desde: 2025, rotulo: 'preliminar' } });
+
+      expect(container.querySelector('.ideb-faixa')).toHaveStyle({ left: '75%' });
+      expect(screen.getByText('preliminar', { selector: '.ideb-faixa span' })).toBeInTheDocument();
+      expect(linhasDa(screen.getByRole('table', { name: 'Pré-natal' })).map((l) => l[0])).toEqual([
+        '2023',
+        '2024',
+        '2025 (preliminar)',
+      ]);
+    });
+
+    it('com a faixa, abre no último ano fora dela, e o ano da faixa escolhido diz o rótulo', async () => {
+      const { container } = comSaude({ faixa: { desde: 2025, rotulo: 'preliminar' } });
+
+      expect(container.querySelector('.ideb-valores strong')).toHaveTextContent(/^2024$/);
+      await userEvent.click(screen.getByRole('button', { name: '2025' }));
+      expect(container.querySelector('.ideb-valores strong')).toHaveTextContent('2025 (preliminar)');
+    });
+
+    it('com o nome na ponta, cada lugar desenhado tem o nome escrito ao lado do último valor', () => {
+      const { container } = comSaude({ nomeNaPonta: true });
+
+      expect([...container.querySelectorAll('.ideb-nome')].map((n) => n.textContent)).toEqual([
+        'Orleans',
+        'Região',
+        'SC',
+      ]);
+      expect(container.querySelector('.ideb')).toHaveClass('com-nomes');
+    });
+
+    it('sem o nome na ponta, nenhum nome é escrito na figura', () => {
+      const { container } = comSaude();
+
+      expect(container.querySelector('.ideb-nome')).toBeNull();
+      expect(container.querySelector('.ideb')).not.toHaveClass('com-nomes');
+    });
+  });
 });
 
 describe('BarrasPorAno', () => {
@@ -759,6 +886,40 @@ describe('BarrasPorAno', () => {
     const { container } = render(<BarrasPorAno {...props} formatar={(v) => `R$ ${v}`} />);
 
     expect([...container.querySelectorAll('.bpa-valor')].map((v) => v.textContent)).toEqual(['R$ 25', 'R$ 0', '—']);
+  });
+
+  describe('com a faixa do preliminar', () => {
+    const comFaixa = () =>
+      render(
+        <BarrasPorAno
+          descricao="Nascidos por ano"
+          casas={0}
+          barras={[
+            { ano: 2024, valor: 325 },
+            { ano: 2025, valor: 283 },
+          ]}
+          faixa={{ anos: [2025], rotulo: 'preliminar' }}
+        />,
+      );
+
+    it('a barra do ano na faixa fica marcada, e a do ano final não', () => {
+      const { container } = comFaixa();
+
+      expect(coluna(container, 2025)).toHaveClass('na-faixa');
+      expect(coluna(container, 2024)).not.toHaveClass('na-faixa');
+    });
+
+    it('a dica e a tabela escrevem o rótulo da faixa no ano dela', async () => {
+      const { container } = comFaixa();
+
+      await userEvent.hover(coluna(container, 2025));
+
+      expect(container.querySelector('.bpa-dica')).toHaveTextContent('preliminar');
+      expect(linhasDa(screen.getByRole('table', { name: 'Nascidos por ano' }))).toEqual([
+        ['2024', '325'],
+        ['2025 (preliminar)', '283'],
+      ]);
+    });
   });
 });
 

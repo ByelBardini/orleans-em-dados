@@ -26,6 +26,17 @@ const EDUCACAO = [
   '/api/educacao/resumo.csv',
 ];
 
+// O caderno de Saúde: as abas com CSV e as discrepâncias, sem CSV. Sempre 200, sem parâmetro.
+const SAUDE = [
+  '/api/saude/dinheiro',
+  '/api/saude/dinheiro.csv',
+  '/api/saude/cuidado',
+  '/api/saude/cuidado.csv',
+  '/api/saude/resumo',
+  '/api/saude/resumo.csv',
+  '/api/saude/discrepancias',
+];
+
 export const CASOS = [
   '/api/anos',
   '/api/conferencias?ano=2025',
@@ -73,6 +84,7 @@ export const CASOS = [
   '/api/funcoes',
   '/api/funcoes/serie',
   ...EDUCACAO,
+  ...SAUDE,
   '/api/inexistente',
 ];
 

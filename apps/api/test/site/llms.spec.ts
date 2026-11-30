@@ -25,7 +25,7 @@ describe('montarLlms', () => {
     expect(texto).toContain(
       '- [Receitas](https://exemplo.test/financas/receitas): Receitas do município de Orleans/SC por mês, origem e rubrica, do Portal da Transparência conferidas com o TCE-SC, com a previsão e a arrecadação.',
     );
-    expect(texto.match(/^- \[[^\]]+\]\(https:\/\/exemplo\.test\/[^)]*\): /gm)).toHaveLength(15);
+    expect(texto.match(/^- \[[^\]]+\]\(https:\/\/exemplo\.test\/[^)]*\): /gm)).toHaveLength(18);
   });
 
   it('sem o apoio, a página Apoiar fica de fora; com ele, entra', () => {

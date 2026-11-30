@@ -8,10 +8,21 @@ export type UnidadeDaComparacao = ComparacaoDeEducacao['unidade'];
 export type Escala = { min: number; max: number };
 export type PontoDaSerie = { ano: number; valor: number | null };
 
+/** Um lugar de série ou comparação: `chave` é o campo da resposta, `curto` o nome na figura. */
+export type LugarDaSerie = { chave: string; nome: string; curto: string; classe: string };
+
 export const LUGARES: readonly { chave: Lugar; nome: string; curto: string; classe: string }[] = [
   { chave: 'orleans', nome: 'Orleans', curto: 'Orleans', classe: 'orleans' },
   { chave: 'santaCatarina', nome: 'Santa Catarina', curto: 'SC', classe: 'santa-catarina' },
   { chave: 'brasil', nome: 'Brasil', curto: 'Brasil', classe: 'brasil' },
+];
+
+/** Os lugares da Saúde: a Região de Saúde Carbonífera entre Orleans e SC, onde a fonte publica o agregado. */
+export const LUGARES_DA_SAUDE: readonly LugarDaSerie[] = [
+  LUGARES[0] as LugarDaSerie,
+  { chave: 'regiao', nome: 'Região de Saúde Carbonífera', curto: 'Região', classe: 'regiao' },
+  LUGARES[1] as LugarDaSerie,
+  LUGARES[2] as LugarDaSerie,
 ];
 
 // Na ordem do alternador.

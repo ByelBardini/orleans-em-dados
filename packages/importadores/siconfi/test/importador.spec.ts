@@ -8,6 +8,9 @@ import {
   CONTA_DA_EDUCACAO,
   CONTA_DO_FUNDEB,
   CONTA_DO_FUNDEB_ATE_2020,
+  COD_CONTA_DA_SAUDE,
+  CONTA_DA_SAUDE,
+  contaDaSaude,
   contaDoRreo,
   linhasDeOutrosAssuntos,
 } from './support/rreo';
@@ -31,6 +34,7 @@ describe('declaração do importador', () => {
     expect(importador.consultas.map((c) => [c.id, c.chave])).toEqual([
       [900201, 'siconfi_funcoes'],
       [900202, 'siconfi_indices'],
+      [900203, 'siconfi_saude'],
     ]);
   });
 
@@ -51,6 +55,7 @@ describe('declaração do importador', () => {
     expect(importadorCom().anosDaCarga?.(new Date(agora), 3)).toEqual([
       { chave: 'siconfi_funcoes', anos },
       { chave: 'siconfi_indices', anos },
+      { chave: 'siconfi_saude', anos },
     ]);
   });
 
@@ -205,5 +210,62 @@ describe('consulta siconfi_indices', () => {
     ]);
 
     expect(validacao.erros).toEqual(['fundeb_remuneracao: o Anexo 14 traz 2 linhas']);
+  });
+});
+
+describe('consulta siconfi_saude', () => {
+  const consultaCom = (itens: ItemDoRreo[]) => {
+    const cliente = new ClienteSiconfiFake([], () => itens);
+    const consulta = criarImportadorSiconfi({ cliente }).consultas.find((c) => c.chave === 'siconfi_saude')!;
+    return { cliente, consulta };
+  };
+
+  async function validarSaude(itens: ItemDoRreo[]): Promise<Validacao> {
+    const { consulta } = consultaCom(itens);
+    const coleta = await consulta.coletar({ ano: 2025 });
+    return consulta.validar(
+      coleta,
+      coleta.registros.map((r) => consulta.normalizar(r)),
+    );
+  }
+
+  it('coleta pede o exercício ao RREO, grava em saude_financas e conta só a linha da saúde', async () => {
+    const { consulta, cliente } = consultaCom(anexo14Coerente());
+
+    const coleta = await consulta.coletar({ ano: 2025 });
+
+    expect(consulta.id).toBe(900203);
+    expect(cliente.anosDoRreo).toEqual([2025]);
+    expect(coleta.registros.map((r) => r.id)).toEqual([COD_CONTA_DA_SAUDE]);
+    expect(coleta.totalHits).toBe(1);
+  });
+
+  it('a linha da saúde presente passa', async () => {
+    expect((await validarSaude(anexo14Coerente())).erros).toEqual([]);
+  });
+
+  it('anexo vazio, como o de 2018, é erro e a coleta não lança', async () => {
+    expect((await validarSaude([])).erros).toEqual(['indice_saude: o Anexo 14 não traz a linha']);
+  });
+
+  it('item de outro exercício entra nos erros da coleta', async () => {
+    const { consulta } = consultaCom([
+      ...contaDaSaude(),
+      ...contaDaSaude(1, 2, { exercicio: 2024, conta: CONTA_DA_SAUDE }),
+    ]);
+
+    const coleta = await consulta.coletar({ ano: 2025 });
+
+    expect(coleta.erros).toContain('item do exercício 2024 e período 6 na coleta de 2025');
+  });
+
+  it('a consulta da educação não conta a linha da saúde', async () => {
+    const cliente = new ClienteSiconfiFake([], () => anexo14Coerente());
+    const educacao = criarImportadorSiconfi({ cliente }).consultas.find((c) => c.chave === 'siconfi_indices')!;
+
+    const coleta = await educacao.coletar({ ano: 2025 });
+
+    expect(coleta.registros.map((r) => r.id)).not.toContain(COD_CONTA_DA_SAUDE);
+    expect(coleta.totalHits).toBe(2);
   });
 });

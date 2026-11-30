@@ -14,9 +14,10 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const LEGADAS = path.resolve(AQUI, '../../migrations');
 const MIGRACOES = readMigrationFiles({ migrationsFolder: path.resolve(AQUI, '../../drizzle') }).length;
 // Tabelas que nasceram depois das migrações SQL originais.
-const NOVAS = "('execucoes', 'ibge_valores', 'siconfi_funcoes', 'educacao_valores', 'educacao_financas')";
+const NOVAS =
+  "('execucoes', 'ibge_valores', 'siconfi_funcoes', 'educacao_valores', 'educacao_financas', 'saude_valores', 'saude_financas')";
 const VIEWS_NOVAS =
-  "('ibge_valores_publicados', 'siconfi_funcoes_publicadas', 'educacao_valores_publicados', 'educacao_financas_publicadas')";
+  "('ibge_valores_publicados', 'siconfi_funcoes_publicadas', 'educacao_valores_publicados', 'educacao_financas_publicadas', 'saude_valores_publicados', 'saude_financas_publicadas')";
 // Colunas e índices novos em tabelas originais (0007: natureza gerada da rubrica).
 const COLUNAS_NOVAS = "('receitas.natureza', 'receitas.deducao')";
 const INDICES_NOVOS = "('receitas_coleta_id_natureza_idx')";
@@ -103,8 +104,8 @@ describe('migrar', () => {
 
     await migrar(url);
 
-    expect(await contagem(url, 'fontes')).toBe(7);
-    expect(await contagem(url, 'consultas')).toBe(36);
+    expect(await contagem(url, 'fontes')).toBe(11);
+    expect(await contagem(url, 'consultas')).toBe(48);
     expect(await contagem(url, 'entidades')).toBe(4);
     expect(await contagem(url, 'unidades_tce')).toBe(5);
   });

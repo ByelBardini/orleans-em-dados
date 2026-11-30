@@ -17,6 +17,7 @@
     "@orleans-em-dados/importador-educacao": "workspace:*",
     "@orleans-em-dados/importador-ibge": "workspace:*",
     "@orleans-em-dados/importador-nucleo": "workspace:*",
+    "@orleans-em-dados/importador-saude": "workspace:*",
     "@orleans-em-dados/importador-siconfi": "workspace:*",
     "@orleans-em-dados/importador-tcesc": "workspace:*",
     "pg-boss": "^12.38.2"
