@@ -38,6 +38,36 @@ describe('GET /api/saude/resumo', () => {
     });
   });
 
+  it('o mínimo traz a série do índice, um ano por linha, com a conferência de cada ano', async () => {
+    const { corpo } = await pedir();
+
+    expect(corpo.minimo?.serie).toEqual([
+      { ano: 2024, percentual: 21, conferencia: 'conferido' },
+      { ano: 2025, percentual: 21, conferencia: 'conferido' },
+    ]);
+  });
+
+  it('o gasto traz a série por morador da função 10, a mesma da aba Dinheiro', async () => {
+    const { corpo } = await pedir();
+    const dinheiro = (await app.inject({ method: 'GET', url: '/api/saude/dinheiro' })).json();
+
+    expect(corpo.gasto?.serie).toEqual(
+      dinheiro.gasto.anos.map((a: { ano: number; porMorador: number | null }) => ({
+        ano: a.ano,
+        porMorador: a.porMorador,
+      })),
+    );
+    expect(corpo.gasto?.serie.at(-1)?.ano).toBe(corpo.gasto?.ano);
+  });
+
+  it('pré-natal, mortalidade e APS trazem os lugares do mesmo ano ou da mesma janela', async () => {
+    const { corpo } = await pedir();
+
+    expect(corpo.preNatal?.lugares).toEqual({ orleans: 80, regiao: 80, santaCatarina: 80, brasil: 80 });
+    expect(corpo.mortalidade?.lugares).toEqual({ orleans: 8.86, regiao: 8.53, santaCatarina: 8.35, brasil: 11.54 });
+    expect(corpo.aps?.lugares).toEqual({ orleans: 125, regiao: null, santaCatarina: 110, brasil: 98 });
+  });
+
   it('o último ano do índice só com o SIOPS sai em fonte única: sem_siconfi', async () => {
     await popularCenario({
       saude: {

@@ -55,6 +55,7 @@ Um schema Zod estrito por rota da API (`src/api/`), espelhando o JSON de hoje (d
 
 - `test/paginas.spec.ts` prova o catálogo: caminhos, hashes antigos, tamanho de título e descrição, o que é `Dataset` e o menu.
 - `test/api/respostas.spec.ts` valida as respostas gravadas de `apps/api/test/paridade/respostas/` contra os schemas.
+- `test/api/saude/resumo.spec.ts` — o Resumo da Saúde aceita as séries e os lugares (lugar nulo inclusive) e recusa campo a mais e pré-natal sem `lugares`.
 - `test/api/receitas.spec.ts`, `despesas.spec.ts` e `empenhos.spec.ts` — o `refine` da fonte única: recusa junto de conferido, aceita sem.
 
 ## Indicadores

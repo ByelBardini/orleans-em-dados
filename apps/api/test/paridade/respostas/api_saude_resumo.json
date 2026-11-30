@@ -16,7 +16,13 @@
       "ano": 2025,
       "liquidado": 0,
       "porMorador": 0,
-      "conferencia": "diferenca"
+      "conferencia": "diferenca",
+      "serie": [
+        {
+          "ano": 2025,
+          "porMorador": 0
+        }
+      ]
     },
     "deOndeVem": null,
     "preNatal": null,

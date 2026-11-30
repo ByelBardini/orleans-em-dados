@@ -27,10 +27,26 @@ export async function resumo(): Promise<SaudeResumo> {
   const janela = c.mortalidade?.janela;
   const corpo = {
     minimo: indice
-      ? { ano: indice.ano, percentual: indice.percentual!, minimo: indice.minimo, conferencia: indice.conferencia }
+      ? {
+          ano: indice.ano,
+          percentual: indice.percentual!,
+          minimo: indice.minimo,
+          conferencia: indice.conferencia,
+          serie: (d.indice?.anos ?? []).map((a) => ({
+            ano: a.ano,
+            percentual: a.percentual,
+            conferencia: a.conferencia,
+          })),
+        }
       : null,
     gasto: gasto
-      ? { ano: gasto.ano, liquidado: gasto.liquidado!, porMorador: gasto.porMorador, conferencia: gasto.conferencia }
+      ? {
+          ano: gasto.ano,
+          liquidado: gasto.liquidado!,
+          porMorador: gasto.porMorador,
+          conferencia: gasto.conferencia,
+          serie: (d.gasto?.anos ?? []).map((a) => ({ ano: a.ano, porMorador: a.porMorador })),
+        }
       : null,
     deOndeVem: deOndeVem
       ? {
@@ -46,6 +62,7 @@ export async function resumo(): Promise<SaudeResumo> {
           percentual: nascimentos.consultas7.orleans!,
           consultas7: nascimentos.deOrleans.consultas7,
           nascidos: nascimentos.nascidos.orleans,
+          lugares: nascimentos.consultas7,
         }
       : null,
     mortalidade:
@@ -57,11 +74,17 @@ export async function resumo(): Promise<SaudeResumo> {
             obitos: janela.obitos,
             nascidos: janela.nascidos,
             preliminar: janela.preliminar,
+            lugares: c.mortalidade!.janelaPorLugar,
           }
         : null,
     aps:
       c.aps && c.aps.cobertura.orleans !== null
-        ? { competencia: c.aps.competencia, cobertura: c.aps.cobertura.orleans, esf: c.aps.esf }
+        ? {
+            competencia: c.aps.competencia,
+            cobertura: c.aps.cobertura.orleans,
+            esf: c.aps.esf,
+            lugares: c.aps.cobertura,
+          }
         : null,
   };
   return {
