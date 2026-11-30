@@ -182,6 +182,77 @@ describe('Dinheiro da Saúde: de onde vem, comparação, FNS e ações', () => {
     expect(textoDe(elemento)).toContain('R$ 1.600,00');
   });
 
+  describe('comparado com Santa Catarina, em quatro séries', () => {
+    const doisLugares = (orleans: number | null, santaCatarina: number | null) => ({ orleans, santaCatarina });
+    const ano = (
+      numero: number,
+      [despesa, proprios, pessoal, transferencias]: [number, number, number, number],
+      sc: [number | null, number, number, number],
+    ) => ({
+      ano: numero,
+      despesaPorHabitante: doisLugares(despesa, sc[0]),
+      recursosProprios: doisLugares(proprios, sc[1]),
+      pessoalNaDespesa: doisLugares(pessoal, sc[2]),
+      transferenciasNaDespesa: doisLugares(transferencias, sc[3]),
+      transferenciasNaReceita: doisLugares(15, 12),
+    });
+    const comAnos = (...anos: ReturnType<typeof ano>[]) =>
+      dinheiro({
+        indicadores: { fonte: { nome: 'SIOPS, indicadores municipais', url: 'https://siops.exemplo' }, anos },
+      });
+    const DOIS_ANOS = comAnos(
+      ano(2024, [1400, 22, 47, 38], [1550, 23, 46, 36]),
+      ano(2025, [1500, 21, 45, 40], [1600, 23, 46, 35]),
+    );
+    const painel = (nome: RegExp) => within(bloco(COMPARADO)).getByRole('figure', { name: nome });
+    const linhasDa = (tabela: HTMLElement) =>
+      within(tabela)
+        .getAllByRole('row')
+        .slice(1)
+        .map((linha) => [...linha.children].map((celula) => celula.textContent));
+
+    it('um gráfico por indicador, com a tabela de todos os anos de Orleans e de SC', async () => {
+      await abrir(DOIS_ANOS);
+
+      expect(within(bloco(COMPARADO)).getAllByRole('figure')).toHaveLength(4);
+      const tabela = within(painel(/^despesa com saúde por habitante/i)).getByRole('table');
+      expect(linhasDa(tabela)).toEqual([
+        ['2024', 'R$ 1.400,00', 'R$ 1.550,00'],
+        ['2025', 'R$ 1.500,00', 'R$ 1.600,00'],
+      ]);
+    });
+
+    it('a frase do último ano diz quanto Orleans fica acima ou abaixo de Santa Catarina', async () => {
+      await abrir(DOIS_ANOS);
+
+      expect(textoDe(painel(/^despesa/i))).toContain('Em 2025, R$ 100,00 abaixo de Santa Catarina.');
+      expect(textoDe(painel(/^recursos próprios/i))).toContain('Em 2025, 2,0 pontos abaixo de Santa Catarina.');
+      expect(textoDe(painel(/^pessoal/i))).toContain('Em 2025, 1,0 ponto abaixo de Santa Catarina.');
+      expect(textoDe(painel(/^transferências/i))).toContain('Em 2025, 5,0 pontos acima de Santa Catarina.');
+    });
+
+    it('sem diferença, a frase diz igual', async () => {
+      await abrir(comAnos(ano(2025, [1500, 23, 45, 40], [1600, 23, 46, 35])));
+
+      expect(textoDe(painel(/^recursos próprios/i))).toContain('Em 2025, igual a Santa Catarina.');
+    });
+
+    it('o painel dos recursos próprios traz a linha do mínimo de 15%', async () => {
+      await abrir(DOIS_ANOS);
+
+      expect(within(painel(/^recursos próprios/i)).getByText('Mínimo da LC 141: 15,0%')).toBeInTheDocument();
+    });
+
+    it('com SC sem dado no último ano, a frase não compara', async () => {
+      await abrir(
+        comAnos(ano(2024, [1400, 22, 47, 38], [1550, 23, 46, 36]), ano(2025, [1500, 21, 45, 40], [null, 23, 46, 35])),
+      );
+
+      expect(textoDe(painel(/^despesa/i))).not.toContain('Santa Catarina.');
+      expect(textoDe(painel(/^recursos próprios/i))).toContain('Em 2025, 2,0 pontos abaixo de Santa Catarina.');
+    });
+  });
+
   it('o FNS diz que é caixa e não se soma ao SIOPS', async () => {
     await abrir();
 

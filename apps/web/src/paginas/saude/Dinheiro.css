@@ -49,35 +49,32 @@
   cursor: pointer;
 }
 
-.saude-dinheiro-tabela {
-  width: 100%;
-  max-width: 720px;
-  border-collapse: collapse;
+/* Comparado com Santa Catarina: quatro gráficos, dois por linha; no celular, um por linha. */
+.saude-dinheiro-paineis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  gap: 32px 48px;
+}
+
+.saude-dinheiro-painel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+
+.saude-dinheiro-painel figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   font-size: var(--edu-texto);
 }
 
-.saude-dinheiro-tabela caption {
-  margin-bottom: 6px;
-  text-align: left;
+.saude-dinheiro-painel figcaption span {
   color: var(--apagado);
-  font-size: var(--edu-rotulo);
 }
 
-.saude-dinheiro-tabela th,
-.saude-dinheiro-tabela td {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--linha);
-  text-align: left;
-}
-
-.saude-dinheiro-tabela td {
-  font-family: var(--mono);
-  white-space: nowrap;
-}
-
-@media (max-width: 480px) {
-  .saude-dinheiro-tabela th,
-  .saude-dinheiro-tabela td {
-    padding: 6px 4px;
-  }
+.saude-dinheiro-painel .ideb-figura {
+  height: 200px;
 }

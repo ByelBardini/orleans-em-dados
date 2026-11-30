@@ -2,16 +2,18 @@
 // comparação com SC, os repasses do FNS e as ações do Fundo Municipal de Saúde. Só exercício encerrado, em reais
 // nominais. Número principal é o SIOPS ou o conferido; a diferença entre fontes só aponta para Discrepâncias.
 import { saudeDinheiroSchema, type SaudeDinheiro } from '@orleans-em-dados/contracts';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useApi } from '../../api';
 import { Estado } from '../../components';
-import { formatarValor } from '../../educacao';
+import { posicao } from '../../comparacao';
+import { formatarValor, LUGARES } from '../../educacao';
 import {
   Alternador,
   BarrasHorizontais,
   BarrasPorAno,
   BlocoDoCaderno,
   CabecalhoDoCaderno,
+  SerieDoIdeb,
 } from '../../educacao/componentes';
 import { moeda, moedaCompacta } from '../../format';
 import { anosComDiferenca, fraseDoMinimo, seloDoIndice } from '../../saude';
@@ -163,37 +165,90 @@ function BlocoDeOndeVem({ bloco }: { bloco: Bloco<'deOndeVem'> }) {
   );
 }
 
-const LINHAS_DA_COMPARACAO = [
-  ['despesaPorHabitante', 'Despesa com saúde por habitante', (v: number | null) => moeda(v)],
-  ['recursosProprios', 'Recursos próprios aplicados em saúde', emPct],
-  ['pessoalNaDespesa', 'Pessoal na despesa com saúde', emPct],
-  ['transferenciasNaDespesa', 'Transferências do SUS na despesa com saúde', emPct],
+const PAINEIS_DA_COMPARACAO = [
+  { campo: 'despesaPorHabitante', nome: 'Despesa com saúde por habitante', emReais: true },
+  { campo: 'recursosProprios', nome: 'Recursos próprios aplicados em saúde (LC 141)', referencia: 15 },
+  { campo: 'pessoalNaDespesa', nome: 'Pessoal na despesa com saúde' },
+  { campo: 'transferenciasNaDespesa', nome: 'Transferências do SUS na despesa com saúde' },
 ] as const;
 
-function BlocoDaComparacao({ bloco }: { bloco: Bloco<'indicadores'> }) {
-  const ano = bloco.anos.at(-1);
-  if (!ano) return null;
+type PainelDaComparacao = (typeof PAINEIS_DA_COMPARACAO)[number];
+type AnoDosIndicadores = Bloco<'indicadores'>['anos'][number];
+
+// A escala justa: um pouco abaixo do menor e acima do maior valor, em passos redondos, para a diferença entre Orleans e
+// SC aparecer; a referência (o mínimo de 15%) entra na conta. A escala que não começa em zero é escrita pelo gráfico.
+function escalaJusta(valores: readonly number[], passo: number) {
+  if (!valores.length) return { min: 0, max: passo };
+  const min = Math.max(0, Math.floor(Math.min(...valores) / passo) * passo - passo);
+  return { min, max: Math.ceil(Math.max(...valores) / passo) * passo + passo };
+}
+
+// "Em 2025, R$ 94,15 acima de Santa Catarina." Em pontos nos percentuais; sem SC no ano, não compara.
+function fraseDoPainel(painel: PainelDaComparacao, ano: AnoDosIndicadores) {
+  const { orleans, santaCatarina } = ano[painel.campo];
+  if (orleans === null || santaCatarina === null) return null;
+  if ('emReais' in painel) {
+    const diferenca = Math.round((orleans - santaCatarina) * 100) / 100;
+    if (diferenca === 0) return `Em ${ano.ano}, igual a Santa Catarina.`;
+    return `Em ${ano.ano}, ${moeda(Math.abs(diferenca))} ${diferenca > 0 ? 'acima' : 'abaixo'} de Santa Catarina.`;
+  }
+  const onde = posicao(orleans, santaCatarina, { em: 'pontos' });
+  if (!onde) return null;
+  return onde.sentido === 'igual'
+    ? `Em ${ano.ano}, igual a Santa Catarina.`
+    : `Em ${ano.ano}, ${onde.texto} ${onde.sentido} de Santa Catarina.`;
+}
+
+const LUGARES_DA_COMPARACAO = LUGARES.filter((l) => l.chave !== 'brasil');
+
+function PainelDaComparacao({ painel, anos }: { painel: PainelDaComparacao; anos: readonly AnoDosIndicadores[] }) {
+  const id = useId();
+  const ultimo = anos.at(-1);
+  if (!ultimo) return null;
+  const series = (['orleans', 'santaCatarina'] as const).map((lugar) => ({
+    lugar,
+    pontos: anos.map((a) => ({ ano: a.ano, valor: a[painel.campo][lugar] })),
+  }));
+  const valores = series.flatMap((s) => s.pontos.flatMap((p) => (p.valor === null ? [] : [p.valor])));
+  const referencia = 'referencia' in painel ? painel.referencia : undefined;
+  const frase = fraseDoPainel(painel, ultimo);
   return (
-    <BlocoDoCaderno titulo="Comparado com Santa Catarina" fonte={bloco.fonte} ano={ano.ano}>
-      <table className="saude-dinheiro-tabela">
-        <caption>Indicadores do SIOPS, {ano.ano}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Indicador</th>
-            <th scope="col">Orleans</th>
-            <th scope="col">Santa Catarina</th>
-          </tr>
-        </thead>
-        <tbody>
-          {LINHAS_DA_COMPARACAO.map(([campo, nome, formatar]) => (
-            <tr key={campo}>
-              <th scope="row">{nome}</th>
-              <td>{formatar(ano[campo].orleans)}</td>
-              <td>{formatar(ano[campo].santaCatarina)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <figure className="saude-dinheiro-painel" aria-labelledby={id}>
+      <figcaption id={id}>
+        <strong>{painel.nome}</strong>
+        {frase && <span> {frase}</span>}
+      </figcaption>
+      <SerieDoIdeb
+        series={series}
+        lugares={LUGARES_DA_COMPARACAO}
+        unidade="%"
+        casas={1}
+        formatar={'emReais' in painel ? (v) => moeda(v) : undefined}
+        escala={escalaJusta(
+          referencia === undefined ? valores : [...valores, referencia],
+          'emReais' in painel ? 200 : 5,
+        )}
+        referencia={referencia === undefined ? undefined : { valor: referencia, rotulo: 'Mínimo da LC 141' }}
+        nomeNaPonta
+        descricao={`${painel.nome}, Orleans e Santa Catarina, de ${anos[0]?.ano} a ${ultimo.ano}`}
+      />
+    </figure>
+  );
+}
+
+function BlocoDaComparacao({ bloco }: { bloco: Bloco<'indicadores'> }) {
+  if (!bloco.anos.length) return null;
+  return (
+    <BlocoDoCaderno titulo="Comparado com Santa Catarina" fonte={bloco.fonte} ano={periodo(bloco.anos)}>
+      <p className="saude-dinheiro-frase">
+        Os indicadores que o SIOPS calcula com o que cada município declara, Orleans ao lado de Santa Catarina, ano a
+        ano.
+      </p>
+      <div className="saude-dinheiro-paineis">
+        {PAINEIS_DA_COMPARACAO.map((painel) => (
+          <PainelDaComparacao key={painel.campo} painel={painel} anos={bloco.anos} />
+        ))}
+      </div>
     </BlocoDoCaderno>
   );
 }
