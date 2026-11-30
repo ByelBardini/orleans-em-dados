@@ -46,6 +46,15 @@ describe('declaração do importador da ANS', () => {
     expect([importador.id, importador.fonte, importador.agenda]).toEqual(['ans', 'ans', '0 10 5 * *']);
     expect(importador.consultas.map((c) => [c.id, c.chave])).toEqual([[900901, 'ans_beneficiarios']]);
   });
+
+  // Regressão: sem carga, a ANS só rodava no dia 5 depois do deploy, e o bloco do plano ficava vazio (29/11/2026).
+  it('a carga do histórico é o ano corrente, para a subida do worker rodar o arquivo uma vez, qualquer que seja a janela', () => {
+    const importador = criarImportadorAns({ cliente: new ClienteAnsFake([]) });
+
+    expect(importador.anosDaCarga?.(new Date('2026-11-28T12:00:00.000Z'), 10)).toEqual([
+      { chave: 'ans_beneficiarios', anos: [2026] },
+    ]);
+  });
 });
 
 describe('consulta ans_beneficiarios', () => {

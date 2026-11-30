@@ -12,19 +12,23 @@ export function criarImportadorDatasus({
   aps = new ApsClienteHttp(),
   agora = () => new Date(),
 }: { cliente?: ClienteDatasus; aps?: ClienteAps; agora?: () => Date } = {}): Importador {
+  const consultas = [
+    consultaDosNascimentos(cliente),
+    consultaDosObitosInfantis(cliente),
+    consultaDaCobertura(aps, agora),
+    consultaDasEquipes(cliente),
+    consultaDosLeitos(cliente),
+    consultaDasInternacoes(cliente),
+  ];
   return {
     id: 'datasus',
     fonte: 'datasus',
     // Semanal, segunda às 9h: o SIM e o SINASC mudam aos poucos, e o TabNet é lento.
     agenda: '0 9 * * 1',
     anosDaRodada: (agora) => [agora.getUTCFullYear()],
-    consultas: [
-      consultaDosNascimentos(cliente),
-      consultaDosObitosInfantis(cliente),
-      consultaDaCobertura(aps, agora),
-      consultaDasEquipes(cliente),
-      consultaDosLeitos(cliente),
-      consultaDasInternacoes(cliente),
-    ],
+    // O lote traz a série: a carga é só o ano corrente, para a subida do worker rodar o DATASUS uma vez depois do
+    // deploy, sem esperar a segunda-feira. A janela não muda nada aqui.
+    anosDaCarga: (agora) => consultas.map(({ chave }) => ({ chave, anos: [agora.getUTCFullYear()] })),
+    consultas,
   };
 }

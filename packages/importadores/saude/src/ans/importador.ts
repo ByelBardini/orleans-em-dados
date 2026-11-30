@@ -128,12 +128,16 @@ function consultaDosBeneficiarios(cliente: ClienteAns): ConsultaImportada<LinhaD
 }
 
 export function criarImportadorAns({ cliente = new AnsClienteHttp() }: { cliente?: ClienteAns } = {}): Importador {
+  const consultas = [consultaDosBeneficiarios(cliente)];
   return {
     id: 'ans',
     fonte: 'ans',
     // Mensal, dia 5 às 10h: o arquivo muda poucas vezes por ano.
     agenda: '0 10 5 * *',
     anosDaRodada: (agora) => [agora.getUTCFullYear()],
-    consultas: [consultaDosBeneficiarios(cliente)],
+    // O arquivo só tem o ano corrente: a carga é ele, para a subida do worker rodar a ANS uma vez depois do deploy,
+    // sem esperar o dia 5.
+    anosDaCarga: (agora) => consultas.map(({ chave }) => ({ chave, anos: [agora.getUTCFullYear()] })),
+    consultas,
   };
 }

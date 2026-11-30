@@ -79,6 +79,14 @@ describe('declaração do importador do DATASUS', () => {
   it('a rodada é o ano corrente: o lote traz a série inteira', () => {
     expect(importador.anosDaRodada(new Date('2026-11-28T12:00:00.000Z'))).toEqual([2026]);
   });
+
+  // Regressão: sem carga, o DATASUS só rodava na segunda depois do deploy, e a aba Cuidado ficava vazia (29/11/2026).
+  it('a carga do histórico é o ano corrente em cada consulta: a subida do worker roda o lote, que traz a série', () => {
+    const carga = importador.anosDaCarga?.(new Date('2026-11-28T12:00:00.000Z'), 10);
+
+    expect(carga?.map((c) => c.chave)).toEqual(importador.consultas.map((c) => c.chave));
+    expect(carga?.every((c) => c.anos.length === 1 && c.anos[0] === 2026)).toBe(true);
+  });
 });
 
 describe('consulta datasus_nascimentos', () => {
