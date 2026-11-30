@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cuidado em Orleans, proposta A</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.raiz{--papel:#1a1815;--tinta:#ece5d6;--vermelho:#ec7a64;--verde:#7cc58f;--apagado:#bdb5a6;--trilho:#38332c;--regua:#4a443b;--pontilhado:#6e675b;--realce:#26231f;background:var(--papel);color:var(--tinta);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;line-height:1.5;min-height:100%}
+.raiz.claro{--papel:#efeadf;--tinta:#1c1a17;--vermelho:#b52d1b;--verde:#2c6e3f;--apagado:#47433c;--trilho:#d8d1c2;--regua:#b9b09e;--pontilhado:#a39b8a;--realce:#e6e0d2}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.rotulo{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--apagado)}
+.secao{display:flex;flex-direction:column;gap:20px;border-top:2px solid var(--tinta);padding-top:16px;scroll-margin-top:24px}
+.cab{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+.nota{margin:0;font-size:13px;color:var(--apagado);max-width:760px}
+.ladoalado{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start}
+.troca{font:inherit;font-size:13px;min-height:44px;padding:0 14px;background:transparent;color:var(--apagado);border:1px solid var(--regua);cursor:pointer}
+.troca[aria-pressed="true"]{background:var(--tinta);color:var(--papel);border-color:var(--tinta)}
+a{color:var(--tinta)}a:hover{color:var(--vermelho)}
+.indice a{display:block;padding:8px 0;text-decoration:none;color:var(--apagado);border-bottom:1px solid var(--regua);font-size:14px}
+.indice a:hover{color:var(--tinta)}
+</style>
+</helmet>
+<div class="{{ classeDaRaiz }}">
+<div style="max-width: 1440px; box-sizing: border-box; padding: 24px clamp(16px, 3vw, 48px) 64px; display: flex; flex-direction: column; gap: 32px">
+
+<header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--regua)">
+<span class="rotulo">Caderno de Saúde</span>
+<nav aria-label="Abas da Saúde" style="display: flex; gap: 20px; font-size: 13px">
+<a href="#" style="text-decoration: none; color: var(--apagado)">Resumo</a>
+<a href="#" style="text-decoration: none; color: var(--apagado)">Dinheiro</a>
+<a href="#" aria-current="page" style="text-decoration: none; font-weight: 600; border-bottom: 2px solid var(--vermelho); padding-bottom: 2px">Cuidado</a>
+</nav>
+</header>
+
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 8px; max-width: 760px">
+<h1 class="serif" style="margin: 0; font-size: 56px; line-height: 1">Cuidado em Orleans</h1>
+<p style="margin: 0; color: var(--apagado)">Do pré-natal à internação: o que as bases do Ministério da Saúde dizem sobre quem mora em Orleans, ao lado da Região de Saúde Carbonífera, de Santa Catarina e do Brasil.</p>
+</div>
+<a href="#" style="font-size: 13px">Baixar CSV ↓</a>
+</div>
+
+<nav aria-label="Números do Cuidado" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1px; background: var(--regua); border: 1px solid var(--regua)">
+<sc-for list="{{ destaques }}" as="d" hint-placeholder-count="6">
+<a href="{{ d.ancora }}" style="background: var(--papel); padding: 16px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; min-height: 44px">
+<span class="rotulo">{{ d.rotulo }}</span>
+<span class="mono" style="font-size: 28px; line-height: 1; color: {{ d.cor }}">{{ d.numero }}</span>
+<span style="font-size: 12px; color: var(--apagado)">{{ d.detalhe }}</span>
+</a>
+</sc-for>
+</nav>
+
+<div style="display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start">
+
+<nav class="indice" aria-label="Seções" style="flex: 1 1 180px; max-width: 220px; display: flex; flex-direction: column">
+<span class="rotulo" style="padding-bottom: 8px">Nesta página</span>
+<a href="#nascimentos">Nascimentos</a>
+<a href="#mortalidade">Mortalidade infantil</a>
+<a href="#aps">Atenção primária</a>
+<a href="#leitos">Leitos</a>
+<a href="#internacoes">Internações</a>
+<a href="#plano">Plano de saúde</a>
+</nav>
+
+<div style="flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 56px">
+
+<section id="nascimentos" class="secao" aria-labelledby="t-nasc">
+<div class="cab"><h2 id="t-nasc" class="serif" style="margin: 0; font-size: 36px">Nascimentos</h2><span class="rotulo">SINASC · 2024</span></div>
+<p style="margin: 0; font-size: 17px; max-width: 760px">Em 2024, nasceram <strong>325 crianças</strong> de mães que moram em Orleans. Mais de oito em cada dez mães fizeram 7 ou mais consultas de pré-natal; três em cada quatro crianças nasceram de cesárea.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px">
+<sc-for list="{{ nascimentos }}" as="n" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 6px">
+<figcaption style="font-size: 13px; color: var(--apagado)">{{ n.nome }}</figcaption>
+<span class="mono" style="font-size: 28px; line-height: 1; color: var(--vermelho)">{{ n.valor }}</span>
+<svg viewBox="0 0 100 30" preserveAspectRatio="none" style="width: 100%; height: 48px; overflow: visible" role="img" aria-label="{{ n.descricao }}"><path d="{{ n.sc }}" fill="none" stroke="var(--apagado)" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"></path><path d="{{ n.orleans }}" fill="none" stroke="var(--vermelho)" stroke-width="2.5" vector-effect="non-scaling-stroke"></path></svg>
+<span class="mono" style="font-size: 11px; color: var(--apagado)">2013–2026 · SC {{ n.sc2024 }} em 2024</span>
+</figure>
+</sc-for>
+</div>
+<p class="nota">Linha cheia: Orleans; tracejada: Santa Catarina. 2025 e 2026 são preliminares. A série completa, com a região e o Brasil, fica no detalhe de Nascimentos.</p>
+</section>
+
+<section id="mortalidade" class="secao" aria-labelledby="t-mort">
+<div class="cab"><h2 id="t-mort" class="serif" style="margin: 0; font-size: 36px">Mortalidade infantil</h2>
+<div role="group" aria-label="Período" style="display: flex; gap: 4px"><button type="button" class="troca" aria-pressed="{{ emJanela }}" onClick="{{ verJanela }}">Em 5 anos</button><button type="button" class="troca" aria-pressed="{{ porAno }}" onClick="{{ verAnos }}">Por ano</button></div>
+</div>
+<sc-if value="{{ mostrarJanela }}" hint-placeholder-val="{{ true }}">
+<div class="ladoalado">
+<div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px">
+<span class="mono" style="font-size: 56px; line-height: 1; color: var(--vermelho)">9,94</span>
+<span style="font-size: 15px">óbitos de menores de 1 ano por mil nascidos, de 2022 a 2026</span>
+<span style="font-size: 13px; color: var(--apagado)">14 óbitos em 1.408 nascidos. 2025 e 2026 são preliminares e podem mudar.</span>
+</div>
+<div style="flex: 2 1 420px; display: flex; flex-direction: column; gap: 10px" role="img" aria-label="Mortalidade infantil de 2022 a 2026: Orleans 9,94, Região 9,42, Santa Catarina 9,69, Brasil 12,44 por mil">
+<sc-for list="{{ mortalidadeLugares }}" as="l" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr) 60px; gap: 12px; align-items: center">
+<span style="font-size: 13px; color: {{ l.cor }}; font-weight: {{ l.peso }}">{{ l.nome }}</span>
+<div style="height: 12px; background: var(--trilho)"><div style="height: 12px; width: {{ l.largura }}%; background: {{ l.barra }}"></div></div>
+<span class="mono" style="font-size: 13px; text-align: right; color: {{ l.cor }}">{{ l.valor }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ mostrarAnos }}" hint-placeholder-val="{{ false }}">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 6px">
+<figcaption style="font-size: 13px; color: var(--apagado)">Óbitos de menores de 1 ano em Orleans, por ano. Em cima, a taxa por mil nascidos do ano.</figcaption>
+<div style="display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; align-items: end; height: 180px; border-bottom: 1px solid var(--regua)" role="img" aria-label="Óbitos por ano em Orleans, de 0 a 6">
+<sc-for list="{{ obitosPorAno }}" as="o" hint-placeholder-count="14">
+<div style="height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; align-items: stretch">
+<span class="mono" style="font-size: 10px; text-align: center; color: var(--apagado)">{{ o.taxa }}</span>
+<span class="mono" style="font-size: 13px; text-align: center">{{ o.obitos }}</span>
+<div style="height: {{ o.altura }}%; background: {{ o.cor }}"></div>
+</div>
+</sc-for>
+</div>
+<div class="mono" style="display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; font-size: 10px; color: var(--apagado)"><sc-for list="{{ obitosPorAno }}" as="o" hint-placeholder-count="14"><span style="text-align: center">{{ o.ano }}</span></sc-for></div>
+</figure>
+<p class="nota">Em Orleans nascem cerca de 300 crianças por ano: um óbito a mais ou a menos muda a taxa do ano em mais de 3 pontos. Por isso a página diz primeiro a taxa de 5 anos.</p>
+</sc-if>
+<p class="nota">Fonte: DATASUS, SIM e SINASC, por residência. O IBGE publica a mesma taxa com os mesmos dados (10,60 em 2025): a conta bate.</p>
+</section>
+
+<section id="aps" class="secao" aria-labelledby="t-aps">
+<div class="cab"><h2 id="t-aps" class="serif" style="margin: 0; font-size: 36px">Atenção primária</h2><span class="rotulo">Relatório da APS · 08/2026</span></div>
+<div class="ladoalado">
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 17px">9 equipes de saúde da família têm capacidade para <strong>31.500 pessoas</strong>. Orleans tem 24.686 moradores.</p>
+<div style="display: flex; flex-direction: column; gap: 6px" role="img" aria-label="Capacidade de 31.500 pessoas contra 24.686 moradores">
+<div style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: center"><span style="font-size: 12px; color: var(--apagado)">Capacidade</span><div style="height: 16px; width: 100%; background: var(--vermelho)"></div></div>
+<div style="display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: center"><span style="font-size: 12px; color: var(--apagado)">Moradores</span><div style="height: 16px; width: 78.4%; background: var(--apagado)"></div></div>
+</div>
+<p style="margin: 0; display: flex; align-items: baseline; gap: 10px"><span class="mono" style="font-size: 40px; line-height: 1; color: var(--vermelho)">127,6%</span><span style="font-size: 13px; color: var(--apagado)">de cobertura · SC 113,2% · Brasil 98,8%</span></p>
+<p class="nota">Passa de 100% porque é capacidade, não gente atendida. A fonte não publica a região.</p>
+</div>
+<figure style="flex: 2 1 420px; margin: 0; display: flex; flex-direction: column; gap: 6px">
+<figcaption style="font-size: 13px; color: var(--apagado)">Cobertura em Orleans, mês a mês</figcaption>
+<div style="position: relative; height: 200px; border-bottom: 1px solid var(--regua)">
+<div style="position: absolute; left: 0; right: 0; top: {{ apsCem }}%; border-top: 1px dashed var(--apagado)"></div>
+<span class="mono" style="position: absolute; left: 4px; top: {{ apsCem }}%; transform: translateY(-120%); font-size: 10px; color: var(--apagado)">100%</span>
+<svg viewBox="0 0 100 60" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible" role="img" aria-label="Cobertura da atenção primária em Orleans de 01/2021 a 08/2026, entre 127,6% e 140,5%"><path d="{{ apsLinha }}" fill="none" stroke="var(--vermelho)" stroke-width="2.5" vector-effect="non-scaling-stroke"></path></svg>
+</div>
+<div class="mono" style="display: flex; justify-content: space-between; font-size: 11px; color: var(--apagado)"><span>01/2021 · 136,7%</span><span>02/2024 · 140,5%</span><span>08/2026 · 127,6%</span></div>
+</figure>
+</div>
+</section>
+
+<section id="leitos" class="secao" aria-labelledby="t-leitos">
+<div class="cab"><h2 id="t-leitos" class="serif" style="margin: 0; font-size: 36px">Leitos de internação</h2><span class="rotulo">CNES · 10/2026</span></div>
+<p style="margin: 0; font-size: 17px; max-width: 760px">Orleans tem <strong>55 leitos</strong> de internação; <strong>36 deles do SUS</strong>, uma parte um pouco menor que na região e no estado.</p>
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 900px" role="img" aria-label="Parte dos leitos que é do SUS: Orleans 65,5%, Região 70,4%, Santa Catarina 71,3%">
+<sc-for list="{{ leitos }}" as="l" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: 180px minmax(0, 1fr) 150px; gap: 12px; align-items: center">
+<span style="font-size: 13px; color: {{ l.cor }}; font-weight: {{ l.peso }}">{{ l.nome }}</span>
+<div style="display: flex; height: 14px; gap: 2px"><div style="width: {{ l.sus }}%; background: {{ l.barra }}"></div><div style="flex: 1; background: var(--trilho)"></div></div>
+<span class="mono" style="font-size: 12px; color: {{ l.cor }}">{{ l.texto }}</span>
+</div>
+</sc-for>
+</div>
+<p class="nota">Barra cheia: leitos do SUS; o resto, leitos não SUS. O Brasil fica de fora porque a base de Santa Catarina não traz o total do país.</p>
+</section>
+
+<section id="internacoes" class="secao" aria-labelledby="t-int">
+<div class="cab"><h2 id="t-int" class="serif" style="margin: 0; font-size: 36px">Internações de residentes</h2><span class="rotulo">SIH · 2020 a 2026</span></div>
+<div class="ladoalado">
+<div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px">
+<span class="mono" style="font-size: 56px; line-height: 1; color: var(--vermelho)">2.832</span>
+<span style="font-size: 15px">internações pelo SUS de moradores de Orleans em 2025</span>
+<span style="font-size: 13px; color: var(--apagado)">114,7 por mil moradores. Em 2020 eram 58,6.</span>
+</div>
+<figure style="flex: 2 1 420px; margin: 0; display: flex; flex-direction: column; gap: 6px">
+<figcaption style="font-size: 13px; color: var(--apagado)">Internações por mil moradores, por ano de processamento</figcaption>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; align-items: end; height: 180px; border-bottom: 1px solid var(--regua)" role="img" aria-label="Internações por mil moradores de 2020 a 2026">
+<sc-for list="{{ internacoes }}" as="i" hint-placeholder-count="7">
+<div style="height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px">
+<span class="mono" style="font-size: 11px; text-align: center; color: var(--apagado)">{{ i.valor }}</span>
+<div style="height: {{ i.altura }}%; background: {{ i.cor }}"></div>
+</div>
+</sc-for>
+</div>
+<div class="mono" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; font-size: 11px; color: var(--apagado)"><sc-for list="{{ internacoes }}" as="i" hint-placeholder-count="7"><span style="text-align: center">{{ i.ano }}</span></sc-for></div>
+</figure>
+</div>
+<p class="nota">Onde quer que a internação tenha sido feita. * 2026 é o ano em curso. A contagem por local de internação é outra visão e não se soma a esta.</p>
+</section>
+
+<section id="plano" class="secao" aria-labelledby="t-plano">
+<div class="cab"><h2 id="t-plano" class="serif" style="margin: 0; font-size: 36px">Plano de saúde</h2><span class="rotulo">ANS</span></div>
+<div style="border: 1px dashed var(--regua); padding: 24px; display: flex; flex-direction: column; gap: 6px; max-width: 760px">
+<span style="font-size: 15px">Os beneficiários de plano da ANS ainda não foram coletados.</span>
+<span style="font-size: 13px; color: var(--apagado)">Quando entrarem: a parte dos moradores com plano de assistência médica e quantos têm só plano odontológico.</span>
+</div>
+</section>
+
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1440,"height":3300}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { mortalidade: 'janela' }; }
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const pct = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const mini = (vals, min, max) => vals.map((v, i) => (i ? 'L' : 'M') + (i / (vals.length - 1) * 100).toFixed(2) + ' ' + (30 - (v - min) / (max - min) * 30).toFixed(2)).join(' ');
+    const serie = [
+      ['Pré-natal com 7+ consultas', [66.5, 72.6, 73.8, 78.2, 82.3, 86.3, 81.1, 81, 80.3, 83.8, 87.6, 85.8, 90.8, 91.6], [69.9, 70.7, 73, 73.9, 76.4, 78.1, 80, 78, 80.1, 80.5, 82.8, 84.3, 85, 84.4], 60, 95],
+      ['Partos cesáreos', [73.8, 70.6, 68.7, 75.4, 77.7, 75.3, 75.5, 77.7, 75.7, 71.6, 74.8, 74.8, 73.1, 77.4], [61.3, 60.5, 58.3, 57.6, 58.2, 57.4, 57.4, 58.2, 57.9, 56.8, 57.1, 57, 57.1, 57.2], 50, 80],
+      ['Mães de 10 a 19 anos', [18.8, 14.7, 15.3, 14.2, 13.2, 9.3, 10.2, 9, 7.7, 9.8, 7.3, 7.1, 5.3, 5.8], [15.7, 15.1, 14.3, 13.1, 11.9, 10.9, 10.4, 9.6, 9.1, 8.6, 8.1, 7.7, 7.6, 7.5], 0, 20],
+      ['Nascidos com menos de 2.500 g', [6.9, 8.7, 6.5, 8, 6.1, 5.8, 8.7, 11.4, 6.7, 9.8, 13.1, 8.6, 9.5, 6.8], [7.9, 7.7, 7.7, 7.8, 7.9, 7.9, 8, 7.9, 8.1, 8.6, 8.5, 8.6, 8.2, 8.2], 4, 14],
+    ];
+    const anos = [2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
+    const obitos = [1, 6, 1, 1, 1, 1, 2, 5, 4, 3, 3, 5, 3, 0];
+    const taxas = [3.85, 23.81, 3.64, 3.46, 3.23, 3.44, 6.21, 15.06, 13.33, 10.14, 9.55, 15.38, 10.6, 0];
+    const aps = [];
+    [[12, 136.73], [12, 136], [12, 133.13], [1, 133.13], [11, 140.52], [12, 128.7], [8, 127.6]].forEach(([m, v]) => { for (let i = 0; i < m; i++) aps.push(v); });
+    const apsMin = 90, apsMax = 150;
+    const lugar = (nome, valor, largura, texto) => {
+      const orleans = nome === 'Orleans';
+      return { nome, valor, largura, texto, cor: orleans ? 'var(--tinta)' : 'var(--apagado)', peso: orleans ? 600 : 400, barra: orleans ? 'var(--vermelho)' : 'var(--apagado)' };
+    };
+    const janela = this.state.mortalidade === 'janela';
+    const internacoes = [[2020, 58.6], [2021, 73.1], [2022, 82.2], [2023, 95], [2024, 111.1], [2025, 114.7], [2026, 80]];
+    return {
+      classeDaRaiz: 'raiz ' + tema,
+      destaques: [
+        { ancora: '#nascimentos', rotulo: 'Nascidos 2024', numero: '325', detalhe: 'de mães de Orleans', cor: 'var(--tinta)' },
+        { ancora: '#nascimentos', rotulo: 'Pré-natal 2024', numero: '85,8%', detalhe: '7 ou mais consultas', cor: 'var(--vermelho)' },
+        { ancora: '#mortalidade', rotulo: 'Mortalidade', numero: '9,94', detalhe: 'por mil, 2022 a 2026', cor: 'var(--vermelho)' },
+        { ancora: '#aps', rotulo: 'Atenção primária', numero: '127,6%', detalhe: 'cobertura, 08/2026', cor: 'var(--vermelho)' },
+        { ancora: '#leitos', rotulo: 'Leitos', numero: '55', detalhe: '36 do SUS, 10/2026', cor: 'var(--tinta)' },
+        { ancora: '#internacoes', rotulo: 'Internações 2025', numero: '2.832', detalhe: '114,7 por mil moradores', cor: 'var(--tinta)' },
+      ],
+      nascimentos: serie.map(([nome, o, s, min, max]) => ({ nome, valor: pct(o[11]) + '%', orleans: mini(o, min, max), sc: mini(s, min, max), sc2024: pct(s[11]) + '%', descricao: nome + ' em Orleans e Santa Catarina, 2013 a 2026' })),
+      emJanela: String(janela), porAno: String(!janela), mostrarJanela: janela, mostrarAnos: !janela,
+      verJanela: () => this.setState({ mortalidade: 'janela' }), verAnos: () => this.setState({ mortalidade: 'anos' }),
+      mortalidadeLugares: [['Brasil', 12.44], ['Orleans', 9.94], ['Santa Catarina', 9.69], ['Região Carbonífera', 9.42]].map(([n, v]) => lugar(n, v.toFixed(2).replace('.', ','), (v / 14 * 100).toFixed(1), '')),
+      obitosPorAno: anos.map((a, i) => ({ ano: String(a), obitos: String(obitos[i]), taxa: taxas[i].toFixed(1).replace('.', ','), altura: (obitos[i] / 6 * 70).toFixed(1), cor: i >= 12 ? 'var(--trilho)' : 'var(--vermelho)' })),
+      apsLinha: aps.map((v, i) => (i ? 'L' : 'M') + (i / (aps.length - 1) * 100).toFixed(2) + ' ' + (60 - (v - apsMin) / (apsMax - apsMin) * 60).toFixed(2)).join(' '),
+      apsCem: (100 - (100 - apsMin) / (apsMax - apsMin) * 100).toFixed(1),
+      leitos: [['Orleans', 36, 55], ['Região Carbonífera', 697, 990], ['Santa Catarina', 11919, 16726]].map(([n, sus, tot]) => lugar(n, '', '', pct(sus / tot * 100) + '% · ' + sus.toLocaleString('pt-BR') + ' de ' + tot.toLocaleString('pt-BR'))).map((l, i) => ({ ...l, sus: ([36 / 55, 697 / 990, 11919 / 16726][i] * 100).toFixed(1) })),
+      internacoes: internacoes.map(([a, v], i) => ({ ano: i === 6 ? '2026*' : String(a), valor: pct(v), altura: (v / 130 * 85).toFixed(1), cor: i === 5 ? 'var(--vermelho)' : i === 6 ? 'var(--trilho)' : 'var(--regua)' })),
+    };
+  }
+}
+</script>
+</body>
+</html>

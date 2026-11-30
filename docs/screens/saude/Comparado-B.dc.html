@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Comparado com Santa Catarina, proposta B</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.raiz{--papel:#1a1815;--tinta:#ece5d6;--vermelho:#ec7a64;--verde:#7cc58f;--apagado:#bdb5a6;--trilho:#38332c;--regua:#4a443b;--pontilhado:#6e675b;--realce:#26231f;background:var(--papel);color:var(--tinta);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;line-height:1.5;min-height:100%}
+.raiz.claro{--papel:#efeadf;--tinta:#1c1a17;--vermelho:#b52d1b;--verde:#2c6e3f;--apagado:#47433c;--trilho:#d8d1c2;--regua:#b9b09e;--pontilhado:#a39b8a;--realce:#e6e0d2}
+.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.rotulo{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--apagado)}
+a{color:var(--tinta)}a:hover{color:var(--vermelho)}
+</style>
+</helmet>
+<div class="{{ classeDaRaiz }}">
+<section aria-labelledby="titulo" style="max-width: 1440px; box-sizing: border-box; padding: 40px clamp(16px, 3vw, 48px) 56px; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; border-bottom: 2px solid var(--tinta); padding-bottom: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h2 id="titulo" class="serif" style="margin: 0; font-size: 40px; line-height: 1">Comparado com Santa Catarina</h2>
+<p style="margin: 0; color: var(--apagado); max-width: 680px">Dez anos dos indicadores do SIOPS, Orleans ao lado de Santa Catarina. O valor da ponta é 2025.</p>
+</div>
+<p class="mono" style="margin: 0; font-size: 12px; color: var(--apagado); display: flex; gap: 20px"><span><span style="display: inline-block; width: 18px; border-top: 3px solid var(--vermelho); vertical-align: 3px"></span> Orleans</span><span><span style="display: inline-block; width: 18px; border-top: 2px solid var(--apagado); vertical-align: 3px"></span> Santa Catarina</span></p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 40px 48px">
+<sc-for list="{{ paineis }}" as="p" hint-placeholder-count="4">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 10px">
+<figcaption style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; font-weight: 600">{{ p.nome }}</span>
+<span style="font-size: 13px; color: var(--apagado)">{{ p.leitura }}</span>
+</figcaption>
+<div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 96px; gap: 8px">
+<div class="mono" style="display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--apagado); text-align: right; height: 180px"><span>{{ p.topo }}</span><span>{{ p.meio }}</span><span>{{ p.base }}</span></div>
+<div style="position: relative; height: 180px; border-left: 1px solid var(--regua); border-bottom: 1px solid var(--regua)">
+<div style="position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dotted var(--regua)"></div>
+<sc-if value="{{ p.temReferencia }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 0; right: 0; top: {{ p.referenciaY }}%; border-top: 1px dashed var(--apagado)"></div>
+<span class="mono" style="position: absolute; left: 6px; top: {{ p.referenciaY }}%; transform: translateY(-120%); font-size: 10px; color: var(--apagado)">{{ p.referencia }}</span>
+</sc-if>
+<svg viewBox="0 0 100 60" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible" role="img" aria-label="{{ p.descricao }}">
+<path d="{{ p.sc }}" fill="none" stroke="var(--apagado)" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+<path d="{{ p.orleans }}" fill="none" stroke="var(--vermelho)" stroke-width="3" vector-effect="non-scaling-stroke"></path>
+</svg>
+</div>
+<div style="position: relative; height: 180px">
+<span class="mono" style="position: absolute; left: 4px; top: {{ p.yOrleans }}%; transform: translateY(-50%); font-size: 13px; color: var(--vermelho); white-space: nowrap">{{ p.fimOrleans }}</span>
+<span class="mono" style="position: absolute; left: 4px; top: {{ p.ySc }}%; transform: translateY(-50%); font-size: 13px; color: var(--apagado); white-space: nowrap">{{ p.fimSc }}</span>
+</div>
+</div>
+<div class="mono" style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 96px; gap: 8px; font-size: 11px; color: var(--apagado)"><span></span><span style="display: flex; justify-content: space-between"><span>2016</span><span>2020</span><span>2025</span></span><span></span></div>
+</figure>
+</sc-for>
+</div>
+
+<p style="margin: 0; font-size: 13px; color: var(--apagado); border-top: 1px solid var(--regua); padding-top: 12px">Fonte: <a href="#">SIOPS, indicadores municipais</a> · 2016 a 2025. Os números de cada ano ficam no CSV.</p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const serie = {
+      despesa: [[700.91, 709.84, 814.4, 916.43, 1139.22, 1075.55, 1187.9, 1466.86, 1575.58, 1770.46], [766.12, 791.97, 869.66, 935.96, 1097.16, 1211.97, 1321.38, 1486.08, 1628.38, 1676.31]],
+      proprios: [[28.04, 26.02, 24.05, 23.43, 18.46, 24.66, 22.57, 25.45, 22.64, 24.58], [24.69, 24.53, 23.84, 23.73, 23.76, 24.1, 23.75, 24.14, 23.3, 23.6]],
+      pessoal: [[62.72, 61.62, 58.44, 57.23, 52.88, 56.58, 57.94, 48.82, 47.21, 47.67], [51.74, 52.33, 51.27, 50.5, 47.77, 48.38, 50.02, 49.38, 46.87, 46.55]],
+      transf: [[48.06, 47.79, 42.01, 50.28, 47.94, 42.24, 30.38, 33.08, 50.89, 53.58], [40.59, 39.49, 44.67, 40.07, 45.97, 37.71, 32.88, 31.7, 36.53, 39.17]],
+    };
+    const caminho = (vals, min, max) => vals.map((v, i) => (i ? 'L' : 'M') + (i / (vals.length - 1) * 100).toFixed(2) + ' ' + (60 - (v - min) / (max - min) * 60).toFixed(2)).join(' ');
+    const y = (v, min, max) => (100 - (v - min) / (max - min) * 100).toFixed(1);
+    const reais = (v) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pct = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+    const painel = (chave, nome, leitura, min, max, fmt, eixo, ref) => {
+      const [o, s] = serie[chave];
+      let yo = Number(y(o.at(-1), min, max));
+      let ys = Number(y(s.at(-1), min, max));
+      if (Math.abs(yo - ys) < 10) { const m = (yo + ys) / 2; const acima = yo < ys; yo = m + (acima ? -5 : 5); ys = m + (acima ? 5 : -5); }
+      return {
+        nome, leitura,
+        orleans: caminho(o, min, max), sc: caminho(s, min, max),
+        topo: eixo(max), meio: eixo((min + max) / 2), base: eixo(min),
+        fimOrleans: fmt(o.at(-1)), fimSc: fmt(s.at(-1)), yOrleans: yo.toFixed(1), ySc: ys.toFixed(1),
+        temReferencia: ref !== undefined, referenciaY: ref === undefined ? '0' : y(ref[0], min, max), referencia: ref === undefined ? '' : ref[1],
+        descricao: nome + ' de 2016 a 2025: Orleans ' + fmt(o[0]) + ' a ' + fmt(o.at(-1)) + ', Santa Catarina ' + fmt(s[0]) + ' a ' + fmt(s.at(-1)),
+      };
+    };
+    return {
+      classeDaRaiz: 'raiz ' + tema,
+      paineis: [
+        painel('despesa', 'Despesa com saúde por habitante', 'Abaixo do estado na maior parte da série; em 2025, R$ 94 a mais por habitante.', 600, 1800, reais, (v) => 'R$ ' + Math.round(v).toLocaleString('pt-BR')),
+        painel('proprios', 'Recursos próprios aplicados (LC 141)', 'Acima dos 15% em todos os anos; perto do estado desde 2021.', 15, 30, pct, (v) => v.toFixed(0) + '%', [15, 'mínimo 15%']),
+        painel('pessoal', 'Pessoal na despesa com saúde', 'Caiu de 62,7% para 47,7% em dez anos; hoje perto do estado.', 40, 65, pct, (v) => v.toFixed(0) + '%'),
+        painel('transf', 'Transferências do SUS na despesa', 'Em 2024 e 2025, como em 2019, mais da metade da despesa veio de transferências.', 25, 60, pct, (v) => v.toFixed(0) + '%'),
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>
