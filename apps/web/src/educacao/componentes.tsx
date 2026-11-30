@@ -17,7 +17,7 @@ import {
   rotuloDaRede,
   trechosDaSerie,
   type Escala,
-  type Lugar,
+  type LugarDaSerie,
   type PontoDaSerie,
   type UnidadeDaComparacao,
 } from '../educacao';
@@ -241,10 +241,22 @@ export function UmRecortePorVez<T extends string>({
 
 const ALTURA_DA_SERIE = 300;
 const LARGURA_DA_SERIE = 1000;
-const CLASSE_DO_LUGAR = Object.fromEntries(LUGARES.map((l) => [l.chave, l])) as Record<Lugar, (typeof LUGARES)[number]>;
 const umDecimal = (v: number) => Number(v.toFixed(1));
 
+// Os nomes na ponta não se sobrepõem: de cima para baixo, cada um fica a pelo menos `folga` (fração da altura) do
+// de cima. As alturas são frações da figura, de baixo para cima.
+function afastarNomes(alturas: readonly number[], folga = 0.08): number[] {
+  const saida = [...alturas];
+  let acima = Infinity;
+  for (const { altura, i } of alturas.map((altura, i) => ({ altura, i })).sort((a, b) => b.altura - a.altura)) {
+    acima = Math.min(altura, acima - folga);
+    saida[i] = acima;
+  }
+  return saida;
+}
+
 // Ano sem dado quebra a linha. O eixo de baixo escolhe o ano, e os valores dele ficam escritos, em mouse, toque ou teclado.
+// Lugar sem nenhum valor fica de fora: da figura, da tabela e do texto.
 export function SerieDoIdeb({
   series,
   descricao,
@@ -252,8 +264,13 @@ export function SerieDoIdeb({
   casas,
   unidade = 'indice',
   meta,
+  lugares = LUGARES,
+  formatar,
+  referencia,
+  faixa,
+  nomeNaPonta = false,
 }: {
-  series: readonly { lugar: Lugar; pontos: readonly PontoDaSerie[] }[];
+  series: readonly { lugar: string; pontos: readonly PontoDaSerie[] }[];
   descricao: string;
   escala?: Escala;
   casas?: number;
@@ -261,25 +278,43 @@ export function SerieDoIdeb({
   unidade?: UnidadeDaComparacao;
   /** A meta de Orleans, em marca vazada. Só os anos da série entram: meta futura não estica o eixo. */
   meta?: { rotulo: string; pontos: readonly PontoDaSerie[] };
+  /** Os lugares que a série conhece; os da Saúde trazem a região. */
+  lugares?: readonly LugarDaSerie[];
+  /** Troca o texto dos valores presentes (dinheiro, por exemplo). */
+  formatar?: (valor: number) => string;
+  /** Uma linha horizontal escrita, como o mínimo da lei. */
+  referencia?: { valor: number; rotulo: string };
+  /** Os anos a partir de `desde` ficam sombreados e levam o rótulo escrito (o dado preliminar). */
+  faixa?: { desde: number; rotulo: string };
+  /** O nome curto de cada lugar ao lado do último valor dele, no lugar da legenda. */
+  nomeNaPonta?: boolean;
 }) {
   const anos = [...new Set(series.flatMap((s) => s.pontos.map((p) => p.ano)))].sort((a, b) => a - b);
   const [escolhido, setEscolhido] = useState<number | null>(null);
   const [sobMouse, setSobMouse] = useState<number | null>(null);
+  const porChave = new Map(lugares.map((l) => [l.chave, l]));
+  const desenhadas = series.flatMap((s) => {
+    const lugar = porChave.get(s.lugar);
+    return lugar && s.pontos.some((p) => p.valor !== null) ? [{ ...s, ...lugar }] : [];
+  });
   const ultimo = anos.at(-1);
-  if (ultimo === undefined) return <p className="edu-sem-dado">Sem dado.</p>;
+  if (ultimo === undefined || !desenhadas.length) return <p className="edu-sem-dado">Sem dado.</p>;
 
   const anoAtual = escolhido !== null && anos.includes(escolhido) ? escolhido : ultimo;
   const destacado = sobMouse ?? anoAtual;
   const eixoX = { min: anos[0] as number, max: ultimo };
   const metas = (meta?.pontos ?? []).flatMap((p) => (p.valor !== null && anos.includes(p.ano) ? [p] : []));
-  const faixa = alargarEscala(escala, [
-    ...series.flatMap((s) => s.pontos.flatMap((p) => (p.valor === null ? [] : [p.valor]))),
+  const faixaY = alargarEscala(escala, [
+    ...desenhadas.flatMap((s) => s.pontos.flatMap((p) => (p.valor === null ? [] : [p.valor]))),
     ...metas.map((p) => p.valor as number),
+    ...(referencia ? [referencia.valor] : []),
   ]);
   const fracaoX = (ano: number) => (eixoX.max === eixoX.min ? 0 : (ano - eixoX.min) / (eixoX.max - eixoX.min));
-  const fracaoY = (valor: number) => (valor - faixa.min) / (faixa.max - faixa.min);
-  const emTexto = (valor: number | null) => formatarValor(valor, unidade, casas);
+  const fracaoY = (valor: number) => (valor - faixaY.min) / (faixaY.max - faixaY.min);
+  const emTexto = textoDoValor(unidade, casas, formatar);
   const valorEm = (pontos: readonly PontoDaSerie[], ano: number) => pontos.find((p) => p.ano === ano)?.valor ?? null;
+  const naFaixa = (ano: number) => faixa !== undefined && ano >= faixa.desde;
+  const rotuloDoAno = (ano: number) => (faixa && naFaixa(ano) ? `${ano} (${faixa.rotulo})` : String(ano));
   // A zona de cada ano vai do meio do caminho até o vizinho: o mouse acha o ano sem mirar no ponto.
   const limites = anos.map((ano, i) => {
     const antes = i === 0 ? fracaoX(ano) : (fracaoX(anos[i - 1] as number) + fracaoX(ano)) / 2;
@@ -290,28 +325,43 @@ export function SerieDoIdeb({
       largura: (i === anos.length - 1 ? 1 : depois) - (i === 0 ? 0 : antes),
     };
   });
+  const inicioDaFaixa = limites.find((l) => naFaixa(l.ano));
   const naDireita = fracaoX(destacado) > 0.6;
+  const pontas = desenhadas.map((s) => [...s.pontos].reverse().find((p) => p.valor !== null) as PontoDaSerie);
+  const alturasDosNomes = afastarNomes(pontas.map((p) => fracaoY(p.valor as number)));
 
   return (
-    <div className="ideb">
+    <div className={`ideb${nomeNaPonta ? ' com-nomes' : ''}`}>
       <div className="ideb-area" onMouseLeave={() => setSobMouse(null)}>
         <div className="ideb-figura" role="img" aria-label={descricao}>
-          {reguaDaEscala(faixa).map((marca) => (
-            <span key={marca} className="ideb-grade" style={{ bottom: posicaoNaEscala(marca, faixa) }}>
+          {inicioDaFaixa && faixa && (
+            <span className="ideb-faixa" style={{ left: `${umDecimal(inicioDaFaixa.esquerda * 100)}%` }}>
+              <span>{faixa.rotulo}</span>
+            </span>
+          )}
+          {reguaDaEscala(faixaY).map((marca) => (
+            <span key={marca} className="ideb-grade" style={{ bottom: posicaoNaEscala(marca, faixaY) }}>
               <span className="ideb-eixo-y" aria-hidden="true">
                 {noEixo(marca)}
               </span>
             </span>
           ))}
+          {referencia && (
+            <div className="ideb-referencia" style={{ bottom: posicaoNaEscala(referencia.valor, faixaY) }}>
+              <span>
+                {referencia.rotulo}: {emTexto(referencia.valor)}
+              </span>
+            </div>
+          )}
           <span className="ideb-guia" style={{ left: posicaoNaEscala(destacado, eixoX) }} />
           <svg viewBox={`0 0 ${LARGURA_DA_SERIE} ${ALTURA_DA_SERIE}`} preserveAspectRatio="none" aria-hidden="true">
-            {series.flatMap((s) =>
+            {desenhadas.flatMap((s) =>
               trechosDaSerie(anos, s.pontos)
                 .filter((trecho) => trecho.length > 1)
                 .map((trecho) => (
                   <polyline
                     key={`${s.lugar}-${trecho[0]?.ano}`}
-                    className={CLASSE_DO_LUGAR[s.lugar].classe}
+                    className={s.classe}
                     fill="none"
                     vectorEffect="non-scaling-stroke"
                     points={trecho
@@ -324,15 +374,15 @@ export function SerieDoIdeb({
                 )),
             )}
           </svg>
-          {series.flatMap((s) =>
+          {desenhadas.flatMap((s) =>
             s.pontos.flatMap((p) =>
               p.valor === null
                 ? []
                 : [
                     <span
                       key={`${s.lugar}-${p.ano}`}
-                      className={`ideb-ponto ${CLASSE_DO_LUGAR[s.lugar].classe}${sobMouse === p.ano ? ' is-ativo' : ''}`}
-                      style={{ left: posicaoNaEscala(p.ano, eixoX), bottom: posicaoNaEscala(p.valor, faixa) }}
+                      className={`ideb-ponto ${s.classe}${sobMouse === p.ano ? ' is-ativo' : ''}`}
+                      style={{ left: posicaoNaEscala(p.ano, eixoX), bottom: posicaoNaEscala(p.valor, faixaY) }}
                     />,
                   ],
             ),
@@ -341,9 +391,20 @@ export function SerieDoIdeb({
             <span
               key={`meta-${p.ano}`}
               className={`ideb-meta${sobMouse === p.ano ? ' is-ativo' : ''}`}
-              style={{ left: posicaoNaEscala(p.ano, eixoX), bottom: posicaoNaEscala(p.valor as number, faixa) }}
+              style={{ left: posicaoNaEscala(p.ano, eixoX), bottom: posicaoNaEscala(p.valor as number, faixaY) }}
             />
           ))}
+          {nomeNaPonta &&
+            desenhadas.map((s, i) => (
+              <span
+                key={`nome-${s.lugar}`}
+                className={`ideb-nome ${s.classe}`}
+                style={{ bottom: `${umDecimal((alturasDosNomes[i] as number) * 100)}%` }}
+                aria-hidden="true"
+              >
+                {s.curto}
+              </span>
+            ))}
           {limites.map(({ ano, esquerda, largura }) => (
             <span
               key={ano}
@@ -360,14 +421,12 @@ export function SerieDoIdeb({
               style={{ left: posicaoNaEscala(sobMouse, eixoX) }}
               aria-hidden="true"
             >
-              <strong>{sobMouse}</strong>
-              {series.map((s) => (
+              <strong>{rotuloDoAno(sobMouse)}</strong>
+              {desenhadas.map((s) => (
                 <span key={s.lugar} className="ideb-dica-linha">
-                  <span className={`cmp-amostra ${CLASSE_DO_LUGAR[s.lugar].classe}`} />
-                  <span>{CLASSE_DO_LUGAR[s.lugar].nome}</span>
-                  <span className={`ideb-dica-valor ${CLASSE_DO_LUGAR[s.lugar].classe}`}>
-                    {emTexto(valorEm(s.pontos, sobMouse))}
-                  </span>
+                  <span className={`cmp-amostra ${s.classe}`} />
+                  <span>{s.nome}</span>
+                  <span className={`ideb-dica-valor ${s.classe}`}>{emTexto(valorEm(s.pontos, sobMouse))}</span>
                 </span>
               ))}
               {meta && valorEm(metas, sobMouse) !== null && (
@@ -395,10 +454,10 @@ export function SerieDoIdeb({
         </div>
       </div>
       <p className="ideb-valores" aria-hidden="true">
-        <strong>{anoAtual}</strong>
-        {series.map((s) => (
-          <span key={s.lugar} className={CLASSE_DO_LUGAR[s.lugar].classe}>
-            {CLASSE_DO_LUGAR[s.lugar].nome} {emTexto(valorEm(s.pontos, anoAtual))}
+        <strong>{rotuloDoAno(anoAtual)}</strong>
+        {desenhadas.map((s) => (
+          <span key={s.lugar} className={s.classe}>
+            {s.nome} {emTexto(valorEm(s.pontos, anoAtual))}
           </span>
         ))}
         {meta && valorEm(metas, anoAtual) !== null && (
@@ -407,14 +466,14 @@ export function SerieDoIdeb({
           </span>
         )}
       </p>
-      <AvisoDeEscala escala={faixa} />
+      <AvisoDeEscala escala={faixaY} />
       <table className="visualmente-oculto" aria-label={descricao}>
         <thead>
           <tr>
             <th scope="col">Ano</th>
-            {series.map((s) => (
+            {desenhadas.map((s) => (
               <th key={s.lugar} scope="col">
-                {CLASSE_DO_LUGAR[s.lugar].nome}
+                {s.nome}
               </th>
             ))}
             {meta && <th scope="col">{meta.rotulo}</th>}
@@ -423,8 +482,8 @@ export function SerieDoIdeb({
         <tbody>
           {anos.map((ano) => (
             <tr key={ano}>
-              <th scope="row">{ano}</th>
-              {series.map((s) => (
+              <th scope="row">{rotuloDoAno(ano)}</th>
+              {desenhadas.map((s) => (
                 <td key={s.lugar}>{emTexto(valorEm(s.pontos, ano))}</td>
               ))}
               {meta && <td>{emTexto(valorEm(metas, ano))}</td>}
@@ -471,6 +530,7 @@ export function BarrasPorAno({
   minimo,
   maximo,
   detalhar,
+  faixa,
 }: {
   /** `minimo` da barra: o mínimo muda de um ano para outro, como no Fundeb. */
   barras: readonly { ano: number | string; valor: number | null; minimo?: number }[];
@@ -483,17 +543,20 @@ export function BarrasPorAno({
   maximo?: number;
   /** Uma linha a mais na dica, como o valor em reais por trás do percentual. */
   detalhar?: (barra: { ano: number | string; valor: number | null }) => ReactNode;
+  /** Os anos marcados (dado preliminar, ano em curso), com o rótulo escrito na dica e na tabela. */
+  faixa?: { anos: readonly (number | string)[]; rotulo: string };
 }) {
   const [ativa, setAtiva] = useState<number | string | null>(null);
   const dosAnos = barras.flatMap((b) => (b.minimo === undefined ? [] : [b.minimo]));
   const valores = [...valoresPresentes(barras), ...dosAnos, ...(minimo ? [minimo.valor] : [])];
-  const faixa = alargarEscala({ min: 0, max: maximo ?? escalaRedonda(Math.max(...valores, 0), 4).topo }, valores);
+  const escalaY = alargarEscala({ min: 0, max: maximo ?? escalaRedonda(Math.max(...valores, 0), 4).topo }, valores);
   const emTexto = textoDoValor(unidade, casas, formatar);
+  const naFaixa = (ano: number | string) => faixa?.anos.includes(ano) ?? false;
   return (
     <div className="bpa">
       <div className="bpa-area" role="img" aria-label={descricao}>
         {minimo && (
-          <div className="bpa-minimo" style={{ bottom: posicaoNaEscala(minimo.valor, faixa) }}>
+          <div className="bpa-minimo" style={{ bottom: posicaoNaEscala(minimo.valor, escalaY) }}>
             <span>
               {minimo.rotulo}: {emTexto(minimo.valor)}
             </span>
@@ -501,15 +564,15 @@ export function BarrasPorAno({
         )}
         {barras.map((barra, i) => {
           const { ano, valor, minimo: doAno } = barra;
-          const altura = valor === null ? '0%' : posicaoNaEscala(valor, faixa);
+          const altura = valor === null ? '0%' : posicaoNaEscala(valor, escalaY);
           // Acima de uma barra alta a dica passaria do topo da figura, que corta o que sobra: ali ela desce.
-          const paraBaixo = valor !== null && valor - faixa.min > (faixa.max - faixa.min) * 0.45;
+          const paraBaixo = valor !== null && valor - escalaY.min > (escalaY.max - escalaY.min) * 0.45;
           const abrir = () => setAtiva(ano);
           const fechar = () => setAtiva((atual) => (atual === ano ? null : atual));
           return (
             <div
               key={ano}
-              className={`bpa-coluna${ativa === ano ? ' is-ativa' : ''}`}
+              className={`bpa-coluna${ativa === ano ? ' is-ativa' : ''}${naFaixa(ano) ? ' na-faixa' : ''}`}
               data-ano={ano}
               tabIndex={0}
               onMouseEnter={abrir}
@@ -519,7 +582,7 @@ export function BarrasPorAno({
             >
               {valor !== null && <span className="bpa-barra" style={{ height: altura }} />}
               {doAno !== undefined && (
-                <span className="bpa-minimo-do-ano" style={{ bottom: posicaoNaEscala(doAno, faixa) }} />
+                <span className="bpa-minimo-do-ano" style={{ bottom: posicaoNaEscala(doAno, escalaY) }} />
               )}
               <span className="bpa-valor" style={{ bottom: `calc(${altura} + 4px)` }}>
                 {emTexto(valor)}
@@ -532,6 +595,7 @@ export function BarrasPorAno({
                 >
                   <strong>{ano}</strong>
                   <span className="bpa-dica-valor">{emTexto(valor)}</span>
+                  {faixa && naFaixa(ano) && <span>{faixa.rotulo}</span>}
                   {detalhar && <span>{detalhar(barra)}</span>}
                   {doAno !== undefined && <span>Mínimo: {emTexto(doAno)}</span>}
                 </div>
@@ -556,7 +620,7 @@ export function BarrasPorAno({
         <tbody>
           {barras.map(({ ano, valor, minimo: doAno }) => (
             <tr key={ano}>
-              <th scope="row">{ano}</th>
+              <th scope="row">{faixa && naFaixa(ano) ? `${ano} (${faixa.rotulo})` : ano}</th>
               <td>{emTexto(valor)}</td>
               {dosAnos.length > 0 && <td>{emTexto(doAno ?? null)}</td>}
             </tr>

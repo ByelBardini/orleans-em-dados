@@ -4,6 +4,7 @@ As abas de `apps/web/src/paginas/saude/` (`Resumo`, `Dinheiro`, `Cuidado`) e as 
 
 ## Funções e utilitários
 
+- `LUGARES_DA_SAUDE` (`educacao.ts`, tipo `LugarDaSerie`): Orleans, a Região de Saúde Carbonífera (`regiao`, classe `regiao`), SC e o Brasil, para o `SerieDoIdeb` da Saúde.
 - `saude.ts`, sem DOM: `fraseDoMinimo(ano)` (aplicado em reais, o percentual sem casas supérfluas e o mínimo em reais, ou "o mínimo é 15%" até 2019, quando o SIOPS não publica o valor), `seloDoIndice(anos)` (`seloPorAnos('o SICONFI', …)`: os anos `conferido` no título, o resto em fonte única), `anosComDiferenca(anos)`, `fraseDaJanela(janela)` ("Entre A e B, N óbitos de menores de 1 ano em M nascidos vivos: X por mil nascidos."), `AVISO_DE_PRELIMINAR`.
 
 ## Regras de negócio

@@ -448,6 +448,93 @@
   color: var(--apagado);
 }
 
+/* Os lugares da Saúde: a região num cinza entre SC e o Brasil. Com o nome na ponta, nenhuma linha é tracejada:
+   o tracejado se lê como dado provisório, e o provisório é a faixa. */
+.ideb-figura polyline.regiao {
+  stroke: var(--apagado);
+}
+
+.ideb.com-nomes .ideb-figura polyline.brasil {
+  stroke: var(--pontilhado);
+  stroke-dasharray: none;
+}
+
+.ideb-ponto.regiao,
+.cmp-amostra.regiao {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--apagado);
+}
+
+.ideb.com-nomes .ideb-ponto.brasil {
+  background: var(--pontilhado);
+}
+
+.ideb-valores .regiao {
+  color: var(--apagado);
+}
+
+.ideb.com-nomes .ideb-area {
+  margin-right: 72px;
+}
+
+.ideb-nome {
+  position: absolute;
+  left: calc(100% + 8px);
+  transform: translateY(50%);
+  font-family: var(--mono);
+  font-size: var(--edu-rotulo);
+  line-height: 1;
+  color: var(--apagado);
+  white-space: nowrap;
+}
+
+.ideb-nome.orleans {
+  color: var(--vermelho);
+  font-weight: 600;
+}
+
+.ideb-nome.santa-catarina {
+  color: var(--tinta);
+}
+
+/* A faixa do dado preliminar: do meio do caminho até o ano dela, até a borda direita. */
+.ideb-faixa {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--realce);
+}
+
+.ideb-faixa span {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-family: var(--mono);
+  font-size: var(--edu-rotulo);
+  color: var(--apagado);
+}
+
+.ideb-referencia {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px dashed var(--tinta);
+}
+
+.ideb-referencia span {
+  position: absolute;
+  bottom: 2px;
+  left: 4px;
+  padding: 0 4px;
+  background: var(--papel);
+  font-family: var(--mono);
+  font-size: var(--edu-rotulo);
+  color: var(--apagado);
+}
+
 /* Barras por ano */
 .bpa {
   display: flex;
@@ -476,6 +563,16 @@
 
 .bpa-coluna:focus-visible {
   box-shadow: 0 0 0 2px var(--tinta);
+}
+
+/* Ano marcado (preliminar, ano em curso): a barra fica em tom de trilho com contorno, e o valor, apagado. */
+.bpa-coluna.na-faixa .bpa-barra {
+  background: var(--trilho);
+  outline: 1px solid var(--regua);
+}
+
+.bpa-coluna.na-faixa .bpa-valor {
+  color: var(--apagado);
 }
 
 .bpa-coluna.is-ativa .bpa-barra {
