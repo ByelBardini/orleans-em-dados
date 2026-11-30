@@ -1,8 +1,58 @@
-/* A aba Cuidado da Saúde. O Vite junta tudo num CSS só: toda classe leva o prefixo `saude-cuidado-`, e só tokens de
-   styles.css. */
+/* A aba Cuidado da Saúde, proposta A de docs/screens/saude/: a faixa de números e os blocos. O Vite junta tudo num CSS
+   só: toda classe leva o prefixo `saude-cuidado-`, e só tokens de styles.css. */
 
 .saude-cuidado-csv {
   margin: 16px 0 0;
+}
+
+/* A faixa: um número por bloco, cada um levando à seção. Some a borda de cima do primeiro bloco, que vem colado. */
+.saude-cuidado-faixa {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1px;
+  margin: 24px 0 8px;
+  border: 1px solid var(--regua);
+  background: var(--regua);
+}
+
+.saude-cuidado-faixa a {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 44px;
+  padding: 14px 16px;
+  background: var(--papel);
+  color: var(--tinta);
+  text-decoration: none;
+}
+
+.saude-cuidado-faixa a:hover,
+.saude-cuidado-faixa a:focus-visible {
+  background: var(--realce);
+}
+
+.saude-cuidado-faixa-rotulo {
+  font-family: var(--mono);
+  font-size: var(--edu-rotulo);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--apagado);
+}
+
+.saude-cuidado-faixa-numero {
+  font-family: var(--mono);
+  font-size: 26px;
+  line-height: 1;
+  color: var(--vermelho);
+}
+
+.saude-cuidado-faixa-detalhe {
+  font-size: 13px;
+  color: var(--apagado);
+}
+
+.bloco-caderno[id] {
+  scroll-margin-top: 16px;
 }
 
 .saude-cuidado-frase {
@@ -10,50 +60,6 @@
   margin: 0 0 12px;
   font-size: 17px;
   text-wrap: pretty;
-}
-
-.saude-cuidado-grade {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 16px 24px;
-}
-
-.saude-cuidado-tabela {
-  width: 100%;
-  max-width: 520px;
-  border-collapse: collapse;
-  font-size: var(--edu-texto);
-}
-
-.saude-cuidado-tabela caption {
-  margin-bottom: 6px;
-  text-align: left;
-  font-weight: 600;
-}
-
-.saude-cuidado-tabela th,
-.saude-cuidado-tabela td {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--linha);
-  text-align: left;
-}
-
-.saude-cuidado-tabela td {
-  font-family: var(--mono);
-  white-space: nowrap;
-}
-
-/* Orleans em destaque pela fonte, nunca só pela cor. */
-.saude-cuidado-orleans th,
-.saude-cuidado-orleans td {
-  font-weight: 700;
-}
-
-.saude-cuidado-absoluto {
-  margin: 4px 0 0;
-  color: var(--apagado);
-  font-family: var(--mono);
-  font-size: var(--edu-rotulo);
 }
 
 .saude-cuidado-preliminar {
@@ -64,9 +70,182 @@
   font-size: var(--edu-texto);
 }
 
+.saude-cuidado-abertura {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  align-items: flex-end;
+}
+
+.saude-cuidado-abertura > .saude-cuidado-frase {
+  flex: 1 1 260px;
+  font-size: 20px;
+}
+
+.saude-cuidado-nascidos {
+  flex: 2 1 420px;
+  min-width: 0;
+}
+
+.saude-cuidado-abertura .bpa-area {
+  height: 140px;
+}
+
+.saude-cuidado-abertura .bpa-barra {
+  background: var(--regua);
+}
+
+/* Os gráficos de linha: dois por linha; no celular, um. Sem largura fixa, nada se sobrepõe. */
+.saude-cuidado-paineis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  gap: 32px 48px;
+  margin-top: 24px;
+}
+
+.saude-cuidado-painel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+}
+
+.saude-cuidado-painel figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--edu-texto);
+}
+
+.saude-cuidado-painel figcaption span {
+  font-family: var(--mono);
+  font-size: var(--edu-rotulo);
+  color: var(--apagado);
+}
+
+.saude-cuidado-painel .ideb-figura {
+  height: 200px;
+}
+
+.saude-cuidado-lado-a-lado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 48px;
+  align-items: flex-start;
+}
+
+.saude-cuidado-lado-a-lado > * {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.saude-cuidado-destaque {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.saude-cuidado-numero {
+  font-family: var(--mono);
+  font-size: 48px;
+  line-height: 1;
+  color: var(--vermelho);
+}
+
+/* Os lugares em barras: nome, trilho e valor escritos; Orleans em negrito e vermelho, nunca só pela cor. */
+.saude-cuidado-lugares {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 900px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saude-cuidado-lugares li {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  font-size: var(--edu-texto);
+  color: var(--apagado);
+}
+
+.saude-cuidado-lugares li.orleans {
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.saude-cuidado-trilho {
+  display: block;
+  height: 10px;
+  background: var(--trilho);
+}
+
+.saude-cuidado-trilho span {
+  display: block;
+  height: 100%;
+  background: var(--apagado);
+}
+
+.saude-cuidado-lugares li.orleans .saude-cuidado-trilho span {
+  background: var(--vermelho);
+}
+
+.saude-cuidado-valor {
+  font-family: var(--mono);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.saude-cuidado-capacidade {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.saude-cuidado-capacidade > span {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  font-size: var(--edu-rotulo);
+  color: var(--apagado);
+}
+
+.saude-cuidado-capacidade > span:first-child .saude-cuidado-trilho span {
+  background: var(--vermelho);
+}
+
+.saude-cuidado-taxas,
+.saude-cuidado-legenda {
+  margin: 8px 0 12px;
+  font-family: var(--mono);
+  font-size: var(--edu-rotulo);
+  color: var(--apagado);
+}
+
 @media (max-width: 480px) {
-  .saude-cuidado-tabela th,
-  .saude-cuidado-tabela td {
-    padding: 6px 4px;
+  .saude-cuidado-lugares li {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
+
+  .saude-cuidado-lugares .saude-cuidado-trilho {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* As colunas por ano dos blocos (óbitos, internações) no tom e na altura das dos nascidos. */
+#mortalidade .bpa-area,
+#internacoes .bpa-area {
+  height: 200px;
+}
+
+#mortalidade .bpa-barra,
+#internacoes .bpa-barra {
+  background: var(--regua);
 }

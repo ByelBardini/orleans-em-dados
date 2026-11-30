@@ -1,114 +1,236 @@
-// Aba Cuidado do caderno de Saúde: nascimentos, mortalidade infantil, atenção primária, leitos, internações e plano.
-// Orleans, a Região de Saúde Carbonífera, SC e o Brasil, cada lugar só onde a fonte publica o agregado; o lugar sem
-// dado sai da linha. A mortalidade é dita primeiro em 5 anos, porque em Orleans um óbito muda muito a taxa do ano.
+// Aba Cuidado do caderno de Saúde, proposta A de `docs/screens/saude/`: a faixa de números no topo, cada um levando à
+// sua seção, e os blocos de nascimentos, mortalidade infantil, atenção primária, leitos, internações e plano. Orleans,
+// a Região de Saúde Carbonífera, SC e o Brasil, cada lugar só onde a fonte publica o agregado; o lugar sem dado sai.
+// A mortalidade é dita primeiro em 5 anos, porque em Orleans um óbito muda muito a taxa do ano.
 import { saudeCuidadoSchema, type SaudeCuidado, type ValoresDosLugares } from '@orleans-em-dados/contracts';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useApi } from '../../api';
 import { Estado } from '../../components';
-import { formatarValor } from '../../educacao';
-import { Alternador, BlocoDoCaderno, CabecalhoDoCaderno } from '../../educacao/componentes';
+import { formatarValor, LUGARES_DA_SAUDE } from '../../educacao';
+import { Alternador, BarrasPorAno, BlocoDoCaderno, CabecalhoDoCaderno, SerieDoIdeb } from '../../educacao/componentes';
 import { numero } from '../../format';
-import { AVISO_DE_PRELIMINAR, fraseDaJanela } from '../../saude';
+import { AVISO_DE_PRELIMINAR, escalaJusta, fraseDaJanela, lugaresPresentes } from '../../saude';
 import './Cuidado.css';
 
 type Bloco<K extends keyof SaudeCuidado> = NonNullable<SaudeCuidado[K]>;
-
-const NOMES: [keyof ValoresDosLugares, string][] = [
-  ['orleans', 'Orleans'],
-  ['regiao', 'Região de Saúde Carbonífera'],
-  ['santaCatarina', 'Santa Catarina'],
-  ['brasil', 'Brasil'],
-];
+type AnoDosNascimentos = Bloco<'nascimentos'>['anos'][number];
 
 const emPct = (valor: number | null) => formatarValor(valor, '%', 1);
-const porMilNascidos = (valor: number | null) =>
-  valor === null ? '—' : `${formatarValor(valor, 'indice', 2)} por mil`;
+const porMil = (valor: number | null) => formatarValor(valor, 'indice', 2);
 const contagem = (valor: number | null) => (valor === null ? '—' : numero(valor));
 const competencia = (periodo: string) => {
   const [ano, mes] = periodo.split('-');
   return `${mes}/${ano}`;
 };
+const ultimoFinal = (anos: readonly AnoDosNascimentos[]) => [...anos].reverse().find((a) => !a.preliminar);
+const anoEmCurso = (ano: number) => ano >= new Date().getFullYear();
 
-/** Os lugares de um indicador, numa tabela: o lugar sem dado sai da linha, sem virar zero. */
-function TabelaDosLugares({
-  titulo,
-  coluna,
-  valores,
-  formatar,
-}: {
-  titulo: string;
-  coluna: string;
-  valores: ValoresDosLugares;
-  formatar: (valor: number | null) => string;
-}) {
-  const presentes = NOMES.filter(([campo]) => valores[campo] !== null);
-  if (!presentes.length) return null;
+const ID = {
+  nascimentos: 'nascimentos',
+  mortalidade: 'mortalidade',
+  aps: 'atencao-primaria',
+  leitos: 'leitos',
+  internacoes: 'internacoes',
+  plano: 'plano',
+};
+
+type Destaque = { id: string; rotulo: string; numero: string; detalhe: string };
+
+function destaques(dados: SaudeCuidado): Destaque[] {
+  const itens: Destaque[] = [];
+  const final = dados.nascimentos && ultimoFinal(dados.nascimentos.anos);
+  if (final) {
+    itens.push(
+      {
+        id: ID.nascimentos,
+        rotulo: `Nascidos · ${final.ano}`,
+        numero: contagem(final.nascidos.orleans),
+        detalhe: 'de mães de Orleans',
+      },
+      {
+        id: ID.nascimentos,
+        rotulo: `Pré-natal · ${final.ano}`,
+        numero: emPct(final.consultas7.orleans),
+        detalhe: '7 ou mais consultas',
+      },
+    );
+  }
+  const janela = dados.mortalidade?.janela;
+  if (janela && janela.taxa !== null) {
+    itens.push({
+      id: ID.mortalidade,
+      rotulo: `Mortalidade · ${janela.de} a ${janela.ate}`,
+      numero: porMil(janela.taxa),
+      detalhe: 'por mil nascidos',
+    });
+  }
+  if (dados.aps) {
+    itens.push({
+      id: ID.aps,
+      rotulo: `Atenção primária · ${competencia(dados.aps.competencia)}`,
+      numero: emPct(dados.aps.cobertura.orleans),
+      detalhe: 'de cobertura',
+    });
+  }
+  if (dados.leitos) {
+    itens.push({
+      id: ID.leitos,
+      rotulo: `Leitos · ${competencia(dados.leitos.competencia)}`,
+      numero: contagem(dados.leitos.existentes.orleans),
+      detalhe: `${contagem(dados.leitos.sus.orleans)} do SUS`,
+    });
+  }
+  const internacoes = dados.internacoes && fechadoOuUltimo(dados.internacoes.anos);
+  if (internacoes) {
+    itens.push({
+      id: ID.internacoes,
+      rotulo: `Internações · ${internacoes.ano}`,
+      numero: contagem(internacoes.internacoes.orleans),
+      detalhe:
+        internacoes.porMilMoradores === null
+          ? 'de moradores de Orleans'
+          : `${formatarValor(internacoes.porMilMoradores, 'indice', 1)} por mil moradores`,
+    });
+  }
+  if (dados.plano) {
+    itens.push({
+      id: ID.plano,
+      rotulo: `Plano de saúde · ${dados.plano.ano}`,
+      numero: emPct(dados.plano.percentual),
+      detalhe: 'dos moradores',
+    });
+  }
+  return itens;
+}
+
+function FaixaDeNumeros({ itens }: { itens: readonly Destaque[] }) {
+  if (!itens.length) return null;
   return (
-    <table className="saude-cuidado-tabela">
-      <caption>{titulo}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Lugar</th>
-          <th scope="col">{coluna}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {presentes.map(([campo, nome]) => (
-          <tr key={campo} className={campo === 'orleans' ? 'saude-cuidado-orleans' : undefined}>
-            <th scope="row">{nome}</th>
-            <td>{formatar(valores[campo])}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <nav className="saude-cuidado-faixa" aria-label="Números do Cuidado">
+      {itens.map((item) => (
+        <a key={item.rotulo} href={`#${item.id}`}>
+          <span className="saude-cuidado-faixa-rotulo">{item.rotulo}</span>{' '}
+          <span className="saude-cuidado-faixa-numero">{item.numero}</span>{' '}
+          <span className="saude-cuidado-faixa-detalhe">{item.detalhe}</span>
+        </a>
+      ))}
+    </nav>
   );
 }
 
-function AvisoDePreliminar({ ano }: { ano: number | string }) {
+/** Os lugares com dado em barras, cada um com o nome e o valor escritos. Orleans em vermelho e negrito. */
+function BarrasDosLugares({
+  valores,
+  formatar,
+  maximo,
+}: {
+  valores: ValoresDosLugares;
+  formatar: (valor: number) => string;
+  maximo?: number;
+}) {
+  const presentes = lugaresPresentes(valores);
+  if (!presentes.length) return null;
+  const topo = maximo ?? Math.max(...presentes.map((l) => l.valor));
   return (
-    <p className="saude-cuidado-preliminar">
-      {ano}: {AVISO_DE_PRELIMINAR}.
-    </p>
+    <ul className="saude-cuidado-lugares">
+      {presentes.map((l) => (
+        <li key={l.chave} className={l.classe}>
+          <span className="saude-cuidado-lugar">{l.nome}</span>{' '}
+          <span className="saude-cuidado-trilho" aria-hidden="true">
+            <span style={{ width: `${Math.min(100, (l.valor / topo) * 100).toFixed(1)}%` }} />
+          </span>{' '}
+          <span className="saude-cuidado-valor">{formatar(l.valor)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const INDICADORES_DOS_NASCIMENTOS = [
+  { campo: 'consultas7', nome: 'Pré-natal com 7 ou mais consultas' },
+  { campo: 'cesareas', nome: 'Partos cesáreos' },
+  { campo: 'maesAdolescentes', nome: 'Mães de 10 a 19 anos' },
+  { campo: 'baixoPeso', nome: 'Nascidos com menos de 2.500 g' },
+] as const;
+
+function PainelDosNascimentos({
+  indicador,
+  anos,
+  final,
+}: {
+  indicador: (typeof INDICADORES_DOS_NASCIMENTOS)[number];
+  anos: readonly AnoDosNascimentos[];
+  final: AnoDosNascimentos;
+}) {
+  const id = useId();
+  const series = LUGARES_DA_SAUDE.map((l) => ({
+    lugar: l.chave,
+    pontos: anos.map((a) => ({ ano: a.ano, valor: a[indicador.campo][l.chave as keyof ValoresDosLugares] })),
+  }));
+  const valores = series.flatMap((s) => s.pontos.flatMap((p) => (p.valor === null ? [] : [p.valor])));
+  const primeiroPreliminar = anos.find((a) => a.preliminar)?.ano;
+  const deOrleans = final.deOrleans[indicador.campo];
+  const nascidos = final.nascidos.orleans;
+  return (
+    <figure className="saude-cuidado-painel" aria-labelledby={id}>
+      <figcaption id={id}>
+        <strong>{indicador.nome}</strong>{' '}
+        <span>
+          {emPct(final[indicador.campo].orleans)}
+          {deOrleans !== null && nascidos !== null && ` · ${numero(deOrleans)} de ${numero(nascidos)} nascidos`} em{' '}
+          {final.ano}
+        </span>
+      </figcaption>
+      <SerieDoIdeb
+        series={series}
+        lugares={LUGARES_DA_SAUDE}
+        unidade="%"
+        casas={1}
+        escala={escalaJusta(valores, 5)}
+        faixa={primeiroPreliminar === undefined ? undefined : { desde: primeiroPreliminar, rotulo: 'preliminar' }}
+        nomeNaPonta
+        descricao={`${indicador.nome}, por lugar, de ${anos[0]?.ano} a ${anos.at(-1)?.ano}`}
+      />
+    </figure>
   );
 }
 
 function BlocoDosNascimentos({ bloco }: { bloco: Bloco<'nascimentos'> }) {
-  const final = [...bloco.anos].reverse().find((a) => !a.preliminar) ?? bloco.anos.at(-1);
-  const recente = bloco.anos.at(-1);
+  const final = ultimoFinal(bloco.anos);
   if (!final) return null;
-  const nascidos = final.nascidos.orleans;
-  const ano = String(final.ano);
-  const absoluto = (valor: number | null) =>
-    valor === null || nascidos === null ? '' : `${numero(valor)} de ${numero(nascidos)} nascidos`;
-  const indicadores = [
-    ['Pré-natal com 7 ou mais consultas', final.consultas7, final.deOrleans.consultas7],
-    ['Partos cesáreos', final.cesareas, final.deOrleans.cesareas],
-    ['Mães de 10 a 19 anos', final.maesAdolescentes, final.deOrleans.maesAdolescentes],
-    ['Nascidos com menos de 2.500 g', final.baixoPeso, final.deOrleans.baixoPeso],
-  ] as const;
+  const preliminares = bloco.anos.filter((a) => a.preliminar).map((a) => a.ano);
   return (
     <BlocoDoCaderno
+      id={ID.nascimentos}
       titulo="Nascimentos"
       fonte={bloco.fonte}
-      ano={final.ano}
-      nota="Nascidos vivos de mães que moram em cada lugar. O percentual de Orleans vem com o número absoluto ao lado. O ano mais recente sai em separado enquanto o dado é preliminar."
+      ano={`${bloco.anos[0]?.ano} a ${bloco.anos.at(-1)?.ano}`}
+      nota="Nascidos vivos de mães que moram em cada lugar. O percentual de Orleans vem com o número absoluto ao lado. Cada gráfico tem a escala própria: os indicadores medem coisas diferentes."
     >
-      <p className="saude-cuidado-frase">
-        Em {final.ano}, nasceram {contagem(nascidos)} crianças de mães que moram em Orleans.
-      </p>
-      <div className="saude-cuidado-grade">
-        {indicadores.map(([titulo, valores, deOrleans]) => (
-          <div key={titulo}>
-            <TabelaDosLugares titulo={titulo} coluna={ano} valores={valores} formatar={emPct} />
-            <p className="saude-cuidado-absoluto">{absoluto(deOrleans)}</p>
-          </div>
-        ))}
+      <div className="saude-cuidado-abertura">
+        <p className="saude-cuidado-frase">
+          Em {final.ano}, nasceram {contagem(final.nascidos.orleans)} crianças de mães que moram em Orleans.
+        </p>
+        <div className="saude-cuidado-nascidos">
+          <BarrasPorAno
+            barras={bloco.anos.map((a) => ({ ano: a.ano, valor: a.nascidos.orleans }))}
+            unidade="indice"
+            casas={0}
+            faixa={{ anos: preliminares, rotulo: 'preliminar' }}
+            descricao="Nascidos por ano de mães que moram em Orleans"
+          />
+        </div>
       </div>
-      {recente && recente.preliminar && recente !== final && (
+      {preliminares.length > 0 && (
         <p className="saude-cuidado-preliminar">
-          {recente.ano}: {contagem(recente.nascidos.orleans)} nascidos até agora em Orleans, {AVISO_DE_PRELIMINAR}.
+          {preliminares.join(' e ')}: {AVISO_DE_PRELIMINAR}.
         </p>
       )}
+      <div className="saude-cuidado-paineis">
+        {INDICADORES_DOS_NASCIMENTOS.map((indicador) => (
+          <PainelDosNascimentos key={indicador.campo} indicador={indicador} anos={bloco.anos} final={final} />
+        ))}
+      </div>
     </BlocoDoCaderno>
   );
 }
@@ -121,8 +243,10 @@ const OPCOES_DA_MORTALIDADE = [
 function BlocoDaMortalidade({ bloco }: { bloco: Bloco<'mortalidade'> }) {
   const [visao, setVisao] = useState<'janela' | 'anos'>('janela');
   const { janela } = bloco;
+  const preliminares = bloco.anos.filter((a) => a.preliminar).map((a) => a.ano);
   return (
     <BlocoDoCaderno
+      id={ID.mortalidade}
       titulo="Mortalidade infantil"
       fonte={bloco.fonte}
       ano={janela ? `${janela.de} a ${janela.ate}` : undefined}
@@ -131,124 +255,184 @@ function BlocoDaMortalidade({ bloco }: { bloco: Bloco<'mortalidade'> }) {
           Óbitos de menores de 1 ano por mil nascidos vivos, pela residência. A taxa de 5 anos soma os óbitos e os
           nascidos do período e divide uma vez.
           {bloco.ibge &&
-            ` O IBGE publica a mesma taxa (${porMilNascidos(bloco.ibge.taxa)} em ${bloco.ibge.ano}), feita com os mesmos dados do DATASUS: ${bloco.difereDoIbge ? 'a conta difere, e o caso está em Discrepâncias' : 'a conta bate'}.`}
+            ` O IBGE publica a mesma taxa (${porMil(bloco.ibge.taxa)} por mil em ${bloco.ibge.ano}), feita com os mesmos dados do DATASUS: ${bloco.difereDoIbge ? 'a conta difere, e o caso está em Discrepâncias' : 'a conta bate'}.`}
         </>
       }
     >
       <Alternador rotulo="Período" opcoes={OPCOES_DA_MORTALIDADE} valor={visao} aoMudar={setVisao} />
-      {visao === 'janela' ? (
-        janela && (
-          <>
-            <p className="saude-cuidado-frase">{fraseDaJanela(janela)}</p>
-            <TabelaDosLugares
-              titulo={`Mortalidade infantil, ${janela.de} a ${janela.ate}`}
-              coluna={`${janela.de} a ${janela.ate}`}
-              valores={bloco.janelaPorLugar}
-              formatar={porMilNascidos}
-            />
-            {janela.preliminar && <AvisoDePreliminar ano={janela.ate} />}
-          </>
-        )
-      ) : (
-        <>
-          <p className="saude-cuidado-frase">
-            Em Orleans nascem poucas centenas de crianças por ano: um óbito a mais ou a menos muda muito a taxa de um
-            ano para o outro.
-          </p>
-          <table className="saude-cuidado-tabela">
-            <caption>Mortalidade infantil em Orleans, por ano</caption>
-            <thead>
-              <tr>
-                <th scope="col">Ano</th>
-                <th scope="col">Óbitos</th>
-                <th scope="col">Nascidos</th>
-                <th scope="col">Por mil</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bloco.anos.map((a) => (
-                <tr key={a.ano}>
-                  <th scope="row">
-                    {a.ano}
-                    {a.preliminar && ' (preliminar)'}
-                  </th>
-                  <td>{contagem(a.obitos)}</td>
-                  <td>{contagem(a.nascidos)}</td>
-                  <td>{a.taxa === null ? '—' : formatarValor(a.taxa, 'indice', 2)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {bloco.anos.some((a) => a.preliminar) && (
-            <AvisoDePreliminar
-              ano={bloco.anos
-                .filter((a) => a.preliminar)
-                .map((a) => a.ano)
-                .join(' e ')}
-            />
+      {visao === 'janela'
+        ? janela && (
+            <div className="saude-cuidado-lado-a-lado">
+              <div className="saude-cuidado-destaque">
+                <span className="saude-cuidado-numero">{porMil(janela.taxa)}</span>
+                <p className="saude-cuidado-frase">{fraseDaJanela(janela)}</p>
+                {janela.preliminar && (
+                  <p className="saude-cuidado-preliminar">
+                    {janela.ate}: {AVISO_DE_PRELIMINAR}.
+                  </p>
+                )}
+              </div>
+              <BarrasDosLugares valores={bloco.janelaPorLugar} formatar={porMil} />
+            </div>
+          )
+        : bloco.anos.length > 0 && (
+            <>
+              <BarrasPorAno
+                barras={bloco.anos.map((a) => ({ ano: a.ano, valor: a.obitos }))}
+                unidade="indice"
+                casas={0}
+                faixa={{ anos: preliminares, rotulo: 'preliminar' }}
+                descricao="Óbitos de menores de 1 ano em Orleans, por ano"
+              />
+              <p className="saude-cuidado-taxas">
+                Por mil nascidos:{' '}
+                {bloco.anos.map((a) => `${a.ano}: ${a.taxa === null ? '—' : porMil(a.taxa)}`).join(' · ')}
+              </p>
+              <p className="saude-cuidado-frase">
+                Em Orleans nascem poucas centenas de crianças por ano: um óbito a mais ou a menos muda muito a taxa de
+                um ano para o outro. Por isso o número principal é o de 5 anos.
+              </p>
+            </>
           )}
-        </>
-      )}
     </BlocoDoCaderno>
   );
+}
+
+// A cobertura muda uma vez por ano: um ponto por ano, a última competência dele.
+function coberturaPorAno(serie: Bloco<'aps'>['serie']) {
+  const porAno = new Map<number, { competencia: string; cobertura: number }>();
+  for (const { competencia: periodo, cobertura } of serie) {
+    if (cobertura === null) continue;
+    porAno.set(Number(periodo.slice(0, 4)), { competencia: periodo, cobertura });
+  }
+  return [...porAno.entries()].sort(([a], [b]) => a - b);
 }
 
 function BlocoDaAps({ bloco }: { bloco: Bloco<'aps'> }) {
+  const porAno = coberturaPorAno(bloco.serie);
+  const ultimo = porAno.at(-1);
+  const anoIncompleto = ultimo && !ultimo[1].competencia.endsWith('-12') ? ultimo : undefined;
+  const valores = porAno.map(([, p]) => p.cobertura);
+  const capacidade = bloco.capacidade !== null && bloco.populacao !== null;
   return (
     <BlocoDoCaderno
+      id={ID.aps}
       titulo="Atenção primária"
       fonte={bloco.fonte}
       ano={competencia(bloco.competencia)}
-      nota="A cobertura é a capacidade das equipes (cada equipe de saúde da família atende uma quantidade de pessoas definida pelo Ministério) dividida pela população: por isso passa de 100% quando há mais capacidade que moradores."
+      nota="A cobertura é a capacidade das equipes (cada equipe de saúde da família atende uma quantidade de pessoas definida pelo Ministério) dividida pela população: por isso passa de 100% quando há mais capacidade que moradores. A fonte não publica a região."
     >
-      <p className="saude-cuidado-frase">
-        Em {competencia(bloco.competencia)}, Orleans tinha {contagem(bloco.esf)} equipes de saúde da família, com
-        capacidade para {contagem(bloco.capacidade)} pessoas, para {contagem(bloco.populacao)} moradores: cobertura de{' '}
-        {emPct(bloco.cobertura.orleans)}, que passa de 100% porque conta a capacidade.
-      </p>
-      <TabelaDosLugares
-        titulo="Cobertura da atenção primária"
-        coluna={competencia(bloco.competencia)}
-        valores={bloco.cobertura}
-        formatar={emPct}
-      />
-    </BlocoDoCaderno>
-  );
-}
-
-function BlocoDosLeitos({ bloco }: { bloco: Bloco<'leitos'> }) {
-  return (
-    <BlocoDoCaderno titulo="Leitos de internação" fonte={bloco.fonte} ano={competencia(bloco.competencia)}>
-      <p className="saude-cuidado-frase">
-        Em {competencia(bloco.competencia)}, Orleans tinha {contagem(bloco.existentes.orleans)} leitos de internação,{' '}
-        {contagem(bloco.sus.orleans)} deles do SUS.
-      </p>
-      <div className="saude-cuidado-grade">
-        <TabelaDosLugares
-          titulo="Leitos existentes"
-          coluna={competencia(bloco.competencia)}
-          valores={bloco.existentes}
-          formatar={contagem}
-        />
-        <TabelaDosLugares
-          titulo="Leitos do SUS"
-          coluna={competencia(bloco.competencia)}
-          valores={bloco.sus}
-          formatar={contagem}
-        />
+      <div className="saude-cuidado-lado-a-lado">
+        <div className="saude-cuidado-destaque">
+          <p className="saude-cuidado-frase">
+            Em {competencia(bloco.competencia)}, as {contagem(bloco.esf)} equipes de saúde da família têm capacidade
+            para {contagem(bloco.capacidade)} pessoas. Orleans tem {contagem(bloco.populacao)} moradores.
+          </p>
+          {capacidade && (
+            <div
+              className="saude-cuidado-capacidade"
+              role="img"
+              aria-label={`Capacidade de ${contagem(bloco.capacidade)} pessoas e ${contagem(bloco.populacao)} moradores`}
+            >
+              {[
+                ['Capacidade', bloco.capacidade as number],
+                ['Moradores', bloco.populacao as number],
+              ].map(([nome, valor]) => (
+                <span key={nome}>
+                  <span>{nome}</span>
+                  <span className="saude-cuidado-trilho">
+                    <span
+                      style={{
+                        width: `${((Number(valor) / Math.max(bloco.capacidade as number, bloco.populacao as number)) * 100).toFixed(1)}%`,
+                      }}
+                    />
+                  </span>
+                </span>
+              ))}
+            </div>
+          )}
+          <p className="saude-cuidado-frase">
+            Cobertura de {emPct(bloco.cobertura.orleans)}: passa de 100% porque conta a capacidade, não as pessoas
+            atendidas.
+          </p>
+          <BarrasDosLugares valores={bloco.cobertura} formatar={emPct} />
+        </div>
+        {porAno.length > 0 && (
+          <figure className="saude-cuidado-painel">
+            <figcaption>
+              <strong>Cobertura em Orleans, por ano</strong>
+              {anoIncompleto && (
+                <span>
+                  {' '}
+                  {anoIncompleto[0]}: até {competencia(anoIncompleto[1].competencia)}
+                </span>
+              )}
+            </figcaption>
+            <SerieDoIdeb
+              series={[{ lugar: 'orleans', pontos: porAno.map(([ano, p]) => ({ ano, valor: p.cobertura })) }]}
+              lugares={LUGARES_DA_SAUDE}
+              unidade="%"
+              casas={1}
+              escala={escalaJusta([...valores, 100], 10)}
+              referencia={{ valor: 100, rotulo: '100% da população' }}
+              descricao="Cobertura da atenção primária em Orleans, por ano"
+            />
+          </figure>
+        )}
       </div>
     </BlocoDoCaderno>
   );
 }
 
-function BlocoDasInternacoes({ bloco }: { bloco: Bloco<'internacoes'> }) {
-  const ano = bloco.anos.at(-1);
-  if (!ano) return null;
+function BlocoDosLeitos({ bloco }: { bloco: Bloco<'leitos'> }) {
+  const lugares = lugaresPresentes(bloco.existentes).flatMap((l) => {
+    const sus = bloco.sus[l.chave as keyof ValoresDosLugares];
+    return sus === null || l.valor === 0 ? [] : [{ ...l, sus, parte: (sus / l.valor) * 100 }];
+  });
   return (
     <BlocoDoCaderno
+      id={ID.leitos}
+      titulo="Leitos de internação"
+      fonte={bloco.fonte}
+      ano={competencia(bloco.competencia)}
+      nota="A parte do SUS de cada lugar sai das contagens de leitos existentes e de leitos do SUS do CNES, na mesma competência."
+    >
+      <p className="saude-cuidado-frase">
+        Em {competencia(bloco.competencia)}, Orleans tinha {contagem(bloco.existentes.orleans)} leitos de internação,{' '}
+        {contagem(bloco.sus.orleans)} deles do SUS.
+      </p>
+      <ul className="saude-cuidado-lugares saude-cuidado-leitos">
+        {lugares.map((l) => (
+          <li key={l.chave} className={l.classe}>
+            <span className="saude-cuidado-lugar">{l.nome}</span>{' '}
+            <span className="saude-cuidado-trilho" aria-hidden="true">
+              <span style={{ width: `${l.parte.toFixed(1)}%` }} />
+            </span>{' '}
+            <span className="saude-cuidado-valor">
+              {numero(l.sus)} de {numero(l.valor)} ({emPct(l.parte)})
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="saude-cuidado-legenda">Barra cheia: leitos do SUS; o resto do trilho, leitos não SUS.</p>
+    </BlocoDoCaderno>
+  );
+}
+
+type AnoDasInternacoes = Bloco<'internacoes'>['anos'][number];
+const fechadoOuUltimo = (anos: readonly AnoDasInternacoes[]) =>
+  [...anos].reverse().find((a) => !anoEmCurso(a.ano)) ?? anos.at(-1);
+
+function BlocoDasInternacoes({ bloco }: { bloco: Bloco<'internacoes'> }) {
+  const ano = fechadoOuUltimo(bloco.anos);
+  if (!ano) return null;
+  const emCurso = bloco.anos.filter((a) => anoEmCurso(a.ano)).map((a) => a.ano);
+  return (
+    <BlocoDoCaderno
+      id={ID.internacoes}
       titulo="Internações de residentes"
       fonte={bloco.fonte}
-      ano={ano.ano}
+      ano={`${bloco.anos[0]?.ano} a ${bloco.anos.at(-1)?.ano}`}
       nota="Internações pelo SUS de quem mora em cada lugar, onde quer que tenham sido feitas, pelo ano de processamento. A contagem por local de internação é outra visão e não se soma a esta."
     >
       <p className="saude-cuidado-frase">
@@ -257,11 +441,12 @@ function BlocoDasInternacoes({ bloco }: { bloco: Bloco<'internacoes'> }) {
           `: ${formatarValor(ano.porMilMoradores, 'indice', 1)} por mil moradores (${contagem(ano.populacao)} moradores, IBGE)`}
         .
       </p>
-      <TabelaDosLugares
-        titulo="Internações de residentes"
-        coluna={String(ano.ano)}
-        valores={ano.internacoes}
-        formatar={contagem}
+      <BarrasPorAno
+        barras={bloco.anos.map((a) => ({ ano: a.ano, valor: a.porMilMoradores }))}
+        unidade="indice"
+        casas={1}
+        faixa={{ anos: emCurso, rotulo: 'ano em curso' }}
+        descricao="Internações de residentes de Orleans por mil moradores, por ano"
       />
     </BlocoDoCaderno>
   );
@@ -270,16 +455,20 @@ function BlocoDasInternacoes({ bloco }: { bloco: Bloco<'internacoes'> }) {
 function BlocoDoPlano({ bloco }: { bloco: Bloco<'plano'> }) {
   return (
     <BlocoDoCaderno
+      id={ID.plano}
       titulo="Plano de saúde"
       fonte={bloco.fonte}
       ano={bloco.ano}
       nota="Beneficiários de planos de assistência médica com endereço em Orleans, divididos pelos moradores estimados pelo IBGE no ano. O arquivo da ANS não traz a população."
     >
-      <p className="saude-cuidado-frase">
-        Em {bloco.ano}, {emPct(bloco.percentual)} dos moradores tinham plano de assistência médica:{' '}
-        {contagem(bloco.assistenciaMedica)} de {contagem(bloco.populacao)} moradores (IBGE). Outros{' '}
-        {contagem(bloco.odontologico)} tinham plano só odontológico.
-      </p>
+      <div className="saude-cuidado-destaque">
+        <span className="saude-cuidado-numero">{emPct(bloco.percentual)}</span>
+        <p className="saude-cuidado-frase">
+          Em {bloco.ano}, {emPct(bloco.percentual)} dos moradores tinham plano de assistência médica:{' '}
+          {contagem(bloco.assistenciaMedica)} de {contagem(bloco.populacao)} moradores (IBGE). Outros{' '}
+          {contagem(bloco.odontologico)} tinham plano só odontológico.
+        </p>
+      </div>
     </BlocoDoCaderno>
   );
 }
@@ -292,6 +481,7 @@ function Conteudo({ dados }: { dados: SaudeCuidado }) {
           Baixar CSV ↓
         </a>
       </p>
+      <FaixaDeNumeros itens={destaques(dados)} />
       {dados.nascimentos && <BlocoDosNascimentos bloco={dados.nascimentos} />}
       {dados.mortalidade && <BlocoDaMortalidade bloco={dados.mortalidade} />}
       {dados.aps && <BlocoDaAps bloco={dados.aps} />}

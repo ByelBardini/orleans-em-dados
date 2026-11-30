@@ -698,6 +698,13 @@ describe('SerieDoIdeb', () => {
         '2024',
         '2025 (preliminar)',
       ]);
+    });
+
+    it('com a faixa, abre no último ano fora dela, e o ano da faixa escolhido diz o rótulo', async () => {
+      const { container } = comSaude({ faixa: { desde: 2025, rotulo: 'preliminar' } });
+
+      expect(container.querySelector('.ideb-valores strong')).toHaveTextContent(/^2024$/);
+      await userEvent.click(screen.getByRole('button', { name: '2025' }));
       expect(container.querySelector('.ideb-valores strong')).toHaveTextContent('2025 (preliminar)');
     });
 

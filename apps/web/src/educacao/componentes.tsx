@@ -300,7 +300,9 @@ export function SerieDoIdeb({
   const ultimo = anos.at(-1);
   if (ultimo === undefined || !desenhadas.length) return <p className="edu-sem-dado">Sem dado.</p>;
 
-  const anoAtual = escolhido !== null && anos.includes(escolhido) ? escolhido : ultimo;
+  // Com a faixa, abre no último ano fora dela: o dado final, e não o preliminar.
+  const anoPadrao = faixa ? ([...anos].reverse().find((ano) => ano < faixa.desde) ?? ultimo) : ultimo;
+  const anoAtual = escolhido !== null && anos.includes(escolhido) ? escolhido : anoPadrao;
   const destacado = sobMouse ?? anoAtual;
   const eixoX = { min: anos[0] as number, max: ultimo };
   const metas = (meta?.pontos ?? []).flatMap((p) => (p.valor !== null && anos.includes(p.ano) ? [p] : []));
@@ -860,6 +862,7 @@ export function BlocoDoCaderno({
   fonte,
   ano,
   meta,
+  id,
   children,
 }: {
   titulo: ReactNode;
@@ -869,11 +872,13 @@ export function BlocoDoCaderno({
   /** O ano ao lado da fonte, em texto: a transição é `2021-2022`. */
   ano?: string | number;
   meta?: Meta | null;
+  /** O id da seção, para a âncora de outra parte da página. */
+  id?: string;
   children?: ReactNode;
 }) {
   const idDoTitulo = useId();
   return (
-    <section className="secao bloco-caderno" aria-labelledby={idDoTitulo}>
+    <section id={id} className="secao bloco-caderno" aria-labelledby={idDoTitulo}>
       <div className="bloco-cab">
         <h2 id={idDoTitulo} className="secao-titulo">
           {titulo}

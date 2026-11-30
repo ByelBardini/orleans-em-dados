@@ -1,6 +1,7 @@
 // Contas e frases do caderno de Saúde, sem DOM. A tela só formata e desenha.
 import type { SaudeCuidado, SaudeDinheiro } from '@orleans-em-dados/contracts';
-import { formatarMeta, formatarValor } from './educacao';
+import type { ValoresDosLugares } from '@orleans-em-dados/contracts';
+import { formatarMeta, formatarValor, LUGARES_DA_SAUDE } from './educacao';
 import { moeda, numero } from './format';
 import { seloPorAnos, type DadosDoSelo } from './selos';
 
@@ -38,3 +39,18 @@ export const AVISO_DE_PRELIMINAR = 'dado preliminar, pode mudar quando o Minist�
 
 /** A resposta da manchete do Resumo: aplicar o mínimo ou mais é cumprir. */
 export const respostaDoMinimo = (percentual: number, minimo: number) => (percentual >= minimo ? 'Sim.' : 'Não.');
+
+/** Os lugares com dado, na ordem da Saúde: o lugar nulo sai, sem virar zero. */
+export const lugaresPresentes = (valores: ValoresDosLugares) =>
+  LUGARES_DA_SAUDE.flatMap((l) => {
+    const valor = valores[l.chave as keyof ValoresDosLugares];
+    return valor === null ? [] : [{ ...l, valor }];
+  });
+
+// A escala justa de um gráfico de linha: um passo abaixo do menor e acima do maior valor, em passos redondos, para a
+// diferença entre os lugares aparecer. A escala que não começa em zero é escrita pelo gráfico.
+export function escalaJusta(valores: readonly number[], passo: number) {
+  if (!valores.length) return { min: 0, max: passo };
+  const min = Math.max(0, Math.floor(Math.min(...valores) / passo) * passo - passo);
+  return { min, max: Math.ceil(Math.max(...valores) / passo) * passo + passo };
+}

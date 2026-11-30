@@ -16,7 +16,7 @@ import {
   SerieDoIdeb,
 } from '../../educacao/componentes';
 import { moeda, moedaCompacta } from '../../format';
-import { anosComDiferenca, fraseDoMinimo, seloDoIndice } from '../../saude';
+import { anosComDiferenca, escalaJusta, fraseDoMinimo, seloDoIndice } from '../../saude';
 import { seloPorAnos } from '../../selos';
 import './Dinheiro.css';
 
@@ -174,14 +174,6 @@ const PAINEIS_DA_COMPARACAO = [
 
 type PainelDaComparacao = (typeof PAINEIS_DA_COMPARACAO)[number];
 type AnoDosIndicadores = Bloco<'indicadores'>['anos'][number];
-
-// A escala justa: um pouco abaixo do menor e acima do maior valor, em passos redondos, para a diferença entre Orleans e
-// SC aparecer; a referência (o mínimo de 15%) entra na conta. A escala que não começa em zero é escrita pelo gráfico.
-function escalaJusta(valores: readonly number[], passo: number) {
-  if (!valores.length) return { min: 0, max: passo };
-  const min = Math.max(0, Math.floor(Math.min(...valores) / passo) * passo - passo);
-  return { min, max: Math.ceil(Math.max(...valores) / passo) * passo + passo };
-}
 
 // "Em 2025, R$ 94,15 acima de Santa Catarina." Em pontos nos percentuais; sem SC no ano, não compara.
 function fraseDoPainel(painel: PainelDaComparacao, ano: AnoDosIndicadores) {

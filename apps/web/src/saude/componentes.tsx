@@ -1,17 +1,10 @@
 // As peças do caderno de Saúde que a Educação não tem. Como as da Educação: a figura é para quem vê, o texto escrito e
 // a tabela oculta, para todo mundo; nenhuma cor diz bom ou ruim, e o vermelho é só de Orleans.
 import type { ValoresDosLugares } from '@orleans-em-dados/contracts';
-import { LUGARES_DA_SAUDE } from '../educacao';
+import { lugaresPresentes } from '../saude';
 import './componentes.css';
 
 const umDecimal = (v: number) => Number(v.toFixed(1));
-
-/** Os lugares com dado, na ordem da Saúde: o lugar nulo sai, sem virar zero. */
-const lugaresPresentes = (valores: ValoresDosLugares) =>
-  LUGARES_DA_SAUDE.flatMap((l) => {
-    const valor = valores[l.chave as keyof ValoresDosLugares];
-    return valor === null ? [] : [{ ...l, valor }];
-  });
 
 // Os lugares numa régua curta, com os valores escritos embaixo. A régua vai um pouco além do menor e do maior valor,
 // para nenhum ponto ficar colado na ponta; com um valor só, o ponto fica no meio.
