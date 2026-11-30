@@ -74,6 +74,7 @@ O relatório da APS (`relatorioaps.saude.gov.br`) não é DATASUS, mas é do Min
 ## ANS (`src/ans/`)
 
 - `criarImportadorAns`: agenda `0 10 5 * *` (mensal). `ans_beneficiarios` lê o CSV da PDA 047 (uns 20 MB, latin1) em fluxo (`AnsClienteHttp.csv()`, `linhasDoTexto`) e soma, em inteiros, as linhas de Orleans (`CD_MUNICIPIO=421170`, por sexo e faixa): `beneficiarios` `assistencia_medica` e `odontologico`, em `pessoas`, no `periodo` do arquivo (só o ano corrente: não há histórico na PDA). Outros municípios nem entram no bruto; SC e o Brasil seriam soma de municípios e ficam de fora. `POPULACAO` vem zerada e não é lida. Coluna faltando e total ≠ médica + odontológico são erro.
+- Primeira carga no banco de desenvolvimento em 29/11/2026 (`pnpm importar ans --ano 2026`): dois registros, o mesmo total de assistência médica da conferência à mão do importador. Até ela, `/api/saude/cuidado` dizia `ans_beneficiarios` em `faltando` e o bloco do plano ficava nulo.
 
 ## FNS (`src/fns/`)
 
